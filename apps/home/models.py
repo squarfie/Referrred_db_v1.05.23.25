@@ -1222,3 +1222,48 @@ class NonWorkingDay(models.Model):
 
     def __str__(self):
         return f"{self.date} - {self.description}"
+
+class Referral_Criteria(models.Model):
+    Ref_Crit_Code = models.CharField(max_length=100, blank=True, null=True)
+    Ref_Crit_Description = models.TextField(blank=True, null=True)
+    Ref_Org_Code = models.CharField(max_length=100, blank=True, null=True)
+    Ref_Org_Name = models.CharField(max_length=255, blank=True, null=True)
+    Ref_days = models.IntegerField(blank=True, null=True)
+    Ref_age = models.IntegerField(blank=True, null=True)
+
+    class Meta:
+        db_table = "Referral_Criteria"
+    
+    def __str__(self):
+        return f"{self.Ref_Crit_Code}" or ""
+
+
+class Testing_Status(models.Model):
+    Test_Status_Code = models.CharField(max_length=100, blank=True, null=True)
+    Test_Status_Description = models.TextField(blank=True, null=True)
+
+    class Meta:
+        db_table = "Testing_Status"
+    
+    def __str__(self):
+        return f"{self.Test_Status_Code}" or ""
+
+
+class Org_Columns(models.Model):
+    Org_Col_ID = models.ForeignKey(Organism_List, on_delete=models.CASCADE, related_name='org_columns', to_field='Whonet_Org_Code', db_column='Org_Col_ID', null=True, blank=True)
+    Org_Col_Code = models.CharField(max_length=100, blank=True, null=True)
+    Org_Col_Name = models.TextField(blank=True, null=True)
+    Org_Col_Group = models.CharField(max_length=100, blank=True, null=True)
+    Org_Col_Spec = models.CharField(max_length=100, blank=True, null=True)
+    Org_Col_genus_grp = models.CharField(max_length=100, blank=True, null=True)
+    Org_Col_genus_code = models.CharField(max_length=100, blank=True, null=True)
+    Org_Col_species_grp = models.CharField(max_length=100, blank=True, null=True)
+    Org_Col_serovar_grp = models.CharField(max_length=100, blank=True, null=True)
+    Org_Col_all = models.BooleanField(default=False)
+    Org_Col_include = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "Org_Columns"
+    
+    def __str__(self):
+        return f"{self.Org_Col_Code}" or ""
