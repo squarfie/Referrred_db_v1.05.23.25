@@ -596,6 +596,8 @@ def settings_page(request):
         "phenotype_post_upload": Pheno_post_upForm(),
         "reco_desc_form": Recco_item_Form(),
         "reco_desc_upload": Reco_item_upForm(),
+        "ref_criteria_form": ref_criteriaForm(),
+        "ref_criteria_upload": ref_criteria_upForm(),
         "tat_config_form": tat_config_form,
         "tat_overall_form": TATOverallSettingForm(instance=tat_overall_setting),
         "edit_tat_config": edit_tat_config,

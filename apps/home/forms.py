@@ -1644,3 +1644,26 @@ class NonWorkingDayForm(RequiredAttrsModelForm):
             'applies_to': forms.Select(attrs={'class': 'form-control'}),
             'is_recurring': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+
+class ref_criteriaForm(RequiredAttrsModelForm):
+    class Meta:
+        model = Referral_Criteria
+        fields = '__all__'
+        widgets = {
+            'Criteria': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter referral criteria'}),
+        }
+
+    def clean_Criteria(self):
+        value = (self.cleaned_data.get("Criteria") or "").strip()
+        if duplicate_exists(Referral_Criteria, "Criteria", value, self.instance):
+            raise forms.ValidationError("Referral criteria already exists.")
+        return value
+
+class ref_organismForm(RequiredAttrsModelForm):
+    class Meta:
+        model = Org_Columns
+        fields = '__all__'
+        widgets = {
+            'Organism': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter referral organism'}),
+        }

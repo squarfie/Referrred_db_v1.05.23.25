@@ -1237,6 +1237,11 @@ class Referral_Criteria(models.Model):
     def __str__(self):
         return f"{self.Ref_Crit_Code}" or ""
 
+class Upload_Referral_Criteria(models.Model):
+    File_uploadRefCrit = models.FileField(upload_to='uploads/referral_criteria/', null=True, blank=True)
+
+    class Meta:
+        db_table = "Upload_Referral_Criteria"
 
 class Testing_Status(models.Model):
     Test_Status_Code = models.CharField(max_length=100, blank=True, null=True)
