@@ -6,7 +6,7 @@
 <main class="container-fluid py-4">
   <a href="{% url 'settings_page' %}" class="btn btn-sm btn-outline-primary mb-3">Back to Settings</a>
   <h1>Organism Inventory Columns</h1>
-  <p>Choose the organisms Bench A can count. The monthly register and PDF use the same columns.</p>
+  <p>Search for an organism or a catalog group to configure Bench A counting columns. The monthly register and PDF use the same columns.</p>
   <details class="card mb-4">
     <summary class="card-header font-weight-bold">Manage saved columns ({{ columns|length }})</summary>
     <div class="table-responsive">
@@ -30,6 +30,16 @@
     <form method="post" class="card-body" id="inventory-column-settings-form">
       {% csrf_token %}
       {{ form.non_field_errors }}
+      {% if not editing %}
+      <div class="form-group border rounded p-3 mb-3" id="inventory-unified-search">
+        <label for="inventory-catalog-search" class="font-weight-bold">Search organism or catalog group</label>
+        <input type="search" class="form-control" id="inventory-catalog-search" placeholder="Search organism name, WHONET code, genus code, family or group" autocomplete="off" aria-controls="inventory-catalog-results" aria-describedby="inventory-catalog-search-help">
+        <small id="inventory-catalog-search-help" class="form-text text-muted">Search across organisms and all catalog group codes. Select a result to use that organism or combined group.</small>
+        <select class="form-control mt-2" id="inventory-catalog-results" size="6" aria-label="Matching organisms and catalog groups" hidden></select>
+        <p class="small mt-2 mb-1" id="inventory-catalog-status" role="status" aria-live="polite"></p>
+        <div class="small mt-2" id="inventory-catalog-members" aria-live="polite" hidden></div>
+      </div>
+      {% endif %}
       <div class="row">
         <div class="col-lg-8 form-group">
           {{ form.Org_Col_ID.label_tag }}{{ form.Org_Col_ID }}{{ form.Org_Col_ID.errors }}
@@ -51,18 +61,7 @@
         <div class="col-lg-6 form-group">{{ form.inventory_group_field.label_tag }}{{ form.inventory_group_field }}{{ form.inventory_group_field.errors }}</div>
         <div class="col-lg-6 form-group">
           {{ form.inventory_group_value.label_tag }}{{ form.inventory_group_value }}{{ form.inventory_group_value.errors }}
-          {% if not editing %}
-          <details class="mt-2" id="inventory-group-code-picker">
-            <summary class="btn btn-sm btn-outline-primary">Choose or search catalog codes</summary>
-            <div class="border rounded p-3 mt-2">
-              <label for="inventory-group-code-search">Search the organism catalog</label>
-              <input type="search" class="form-control" id="inventory-group-code-search" placeholder="Organism name, organism code, or group code" autocomplete="off" aria-describedby="inventory-group-code-help">
-              <small class="form-text" id="inventory-group-code-help" aria-live="polite">Choose a code below, or search across all code types.</small>
-              <select class="form-control mt-2" id="inventory-group-code-options" size="5" style="height: 8.5rem;" aria-label="Matching catalog codes"></select>
-              <button type="button" class="btn btn-sm btn-primary mt-2" id="inventory-use-catalog-code" disabled>Use selected code</button>
-            </div>
-          </details>
-          {% endif %}
+          <small class="form-text">For combined columns, use the independent search above or enter the group code directly.</small>
         </div>
       </div>
       {% if not editing %}
@@ -119,4 +118,4 @@
   </section>
 </main>
 {% endblock %}
-{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=catalog-dropdown"></script>{% endblock %}
+{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=unified-catalog-search-1"></script>{% endblock %}
