@@ -8,8 +8,10 @@
     const totals = new Map();
     table.querySelectorAll('tr[data-inventory-row]').forEach(function (row) {
       const inputs = row.querySelectorAll('input[type="number"]');
-      if (!inputs.length) return;
       let total = 0;
+      row.querySelectorAll('[data-inventory-static-count]').forEach(function (cell) {
+        total += Number(cell.dataset.inventoryStaticCount || 0);
+      });
       inputs.forEach(function (input) {
         const value = Number(input.value || 0);
         if (Number.isFinite(value)) total += value;

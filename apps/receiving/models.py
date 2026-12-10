@@ -533,7 +533,7 @@ class LaboratoryOrganismCount(models.Model):
         on_delete=models.PROTECT,
         related_name="organism_counts",
     )
-    organism_code = models.CharField(max_length=20, choices=OrganismCode.choices)
+    organism_code = models.CharField(max_length=20)
     count = models.PositiveIntegerField(validators=[MinValueValidator(1)])
 
     class Meta:
@@ -548,6 +548,9 @@ class LaboratoryOrganismCount(models.Model):
 
     def clean(self):
         super().clean()
+        from apps.laboratory.inventory_columns import configured_columns
+        if self.organism_code and not configured_columns().filter(inventory_key=self.organism_code).exists():
+            raise ValidationError({"organism_code": "Choose a configured organism inventory column."})
         if not self.accession_range_id or not self.count:
             return
         existing = type(self).objects.filter(accession_range_id=self.accession_range_id)
@@ -559,10 +562,11 @@ class LaboratoryOrganismCount(models.Model):
 
     @property
     def organism_group(self):
-        return self.GROUPS[self.organism_code]
+        return self.GROUPS.get(self.organism_code, "")
 
     def __str__(self):
-        return f"{self.get_organism_code_display()}: {self.count}"
+        label = dict(self.OrganismCode.choices).get(self.organism_code, self.organism_code)
+        return f"{label}: {self.count}"
 
 
 class LaboratoryAdditionalOrganismCount(models.Model):
@@ -570,7 +574,7 @@ class LaboratoryAdditionalOrganismCount(models.Model):
         related_name="additional_organism_counts")
     whonet_code = models.CharField(max_length=20, blank=True, default="")
     organism_name = models.CharField(max_length=255, blank=True, default="")
-    register_category = models.CharField(max_length=20, blank=True, default="", choices=LaboratoryOrganismCount.OrganismCode.choices)
+    register_category = models.CharField(max_length=20, blank=True, default="")
     inventory_counts = models.JSONField(default=dict, blank=True)
     count = models.PositiveIntegerField(default=0, validators=[MinValueValidator(0)])
 
@@ -583,7 +587,9 @@ class LaboratoryAdditionalOrganismCount(models.Model):
     def clean(self):
         super().clean()
         if self.inventory_counts:
-            allowed = set(LaboratoryOrganismCount.OrganismCode.values)
+            from apps.laboratory.inventory_columns import configured_columns
+            allowed = set(configured_columns().values_list("inventory_key", flat=True))
+            allowed.update(LaboratoryOrganismCount.OrganismCode.values)
             if not isinstance(self.inventory_counts, dict) or any(
                 key not in allowed or type(value) is not int or value < 0
                 for key, value in self.inventory_counts.items()

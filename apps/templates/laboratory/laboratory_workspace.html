@@ -236,11 +236,7 @@
           <thead>
             <tr>
               <th rowspan="2" class="organism-grid-sticky">Accession range</th><th rowspan="2">Isolates</th>
-              <th colspan="4">Fastidious Organisms</th>
-              <th colspan="3">Enterobacterales</th>
-              <th colspan="4">Enterics / Gram-negative</th>
-              <th colspan="3">NFO</th>
-              <th colspan="4">Gram-positive Organisms</th>
+              {% for group, size in register_groups %}<th colspan="{{ size }}" scope="colgroup">{{ group }}</th>{% endfor %}
               <th rowspan="2">Count total</th>
               {% if can_edit %}<th rowspan="2">Action</th>{% endif %}
             </tr>
@@ -257,14 +253,14 @@
               <td>{{ row.accession.isolate_count }}</td>
               {% for cell in row.cells %}
               <td>
-                {% if can_edit %}
+                {% if can_edit and cell.editable %}
                   <input aria-label="{{ cell.label }} count for {{ row.accession.reference_range }}"
                          form="organisms-save-{{ row.accession.pk }}"
                          class="form-control form-control-sm organism-grid-number"
                          data-model="LaboratoryOrganismCount" data-field="count" data-organism-code="{{ cell.code }}"
                          type="number" name="organism_{{ cell.code }}" min="0" step="1"
                          value="{% if cell.count %}{{ cell.count }}{% endif %}">
-                {% else %}{% if cell.count %}{{ cell.count }}{% endif %}{% endif %}
+                {% else %}{% if cell.count %}<span data-inventory-static-count="{{ cell.count }}">{{ cell.count }}</span>{% endif %}{% endif %}
               </td>
               {% endfor %}
               <td><strong data-inventory-row-total>{{ row.fixed_total }}</strong></td>
@@ -550,4 +546,4 @@
   });
 </script>
 {% endblock content %}
-{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/laboratory-inventory-grid.js' %}"></script>{% endblock javascripts %}
+{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/laboratory-inventory-grid.js' %}?v=inventory-columns"></script>{% endblock javascripts %}

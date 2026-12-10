@@ -1,0 +1,122 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+{% block title %}Organism Inventory Columns{% endblock %}
+{% block stylesheets %}{{ block.super }}<link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}">{% endblock %}
+{% block content %}
+<main class="container-fluid py-4">
+  <a href="{% url 'settings_page' %}" class="btn btn-sm btn-outline-primary mb-3">Back to Settings</a>
+  <h1>Organism Inventory Columns</h1>
+  <p>Choose the organisms Bench A can count. The monthly register and PDF use the same columns.</p>
+  <details class="card mb-4">
+    <summary class="card-header font-weight-bold">Manage saved columns ({{ columns|length }})</summary>
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th scope="col">Order</th><th scope="col">Column</th><th scope="col">Heading group</th><th scope="col">Organism or catalog group</th><th scope="col">Data entry</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+          {% for column, heading in columns %}
+          <tr>
+            <td>{{ column.inventory_order }}</td><td><strong>{{ column.Org_Col_Code }}</strong> — {{ column.Org_Col_Name }}</td><td>{{ heading }}</td>
+            <td>{% if column.Org_Col_ID %}{{ column.Org_Col_ID.Organism }} ({{ column.Org_Col_ID.Whonet_Org_Code }}){% elif column.inventory_group_field %}{{ column.inventory_group_field }}: {{ column.inventory_group_value }}{% else %}Original inventory category{% endif %}</td>
+            <td>{% if column.Org_Col_include %}Available{% else %}Historical only{% endif %}</td>
+            <td><a href="{% url 'inventory_column_edit' column.pk %}#column-form">Edit</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <section class="card mb-4" id="column-form" aria-labelledby="inventory-form-title">
+    <div class="card-header"><h2 class="h4 mb-0" id="inventory-form-title">{% if editing %}Edit {{ editing.Org_Col_Code }}{% else %}Add a column{% endif %}</h2></div>
+    <form method="post" class="card-body" id="inventory-column-settings-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="row">
+        <div class="col-lg-8 form-group">
+          {{ form.Org_Col_ID.label_tag }}{{ form.Org_Col_ID }}{{ form.Org_Col_ID.errors }}
+          <small class="form-text">The organism’s code, name, and group fill in automatically.</small>
+        </div>
+      </div>
+      <div class="form-check mb-3">{{ form.Org_Col_include }}{{ form.Org_Col_include.label_tag }}{{ form.Org_Col_include.errors }}</div>
+      <details class="mb-3"{% if form.errors or editing and not editing.Org_Col_ID_id %} open{% endif %}>
+        <summary>Advanced options: labels, order, or a combined group</summary>
+      <div class="row mt-3">
+        <div class="col-md-4 form-group">{{ form.inventory_key.label_tag }}{{ form.inventory_key }}{{ form.inventory_key.errors }}</div>
+        <div class="col-md-4 form-group">{{ form.Org_Col_Code.label_tag }}{{ form.Org_Col_Code }}{{ form.Org_Col_Code.errors }}</div>
+        <div class="col-md-4 form-group">{{ form.Org_Col_Name.label_tag }}{{ form.Org_Col_Name }}{{ form.Org_Col_Name.errors }}</div>
+        <div class="col-md-6 form-group">{{ form.Org_Col_Group.label_tag }}{{ form.Org_Col_Group }}{{ form.Org_Col_Group.errors }}</div>
+        <div class="col-md-6 form-group">{{ form.inventory_order.label_tag }}{{ form.inventory_order }}{{ form.inventory_order.errors }}</div>
+      </div>
+      <p>For a combined column, leave the organism blank and choose a group field and code below.</p>
+      <div class="row">
+        <div class="col-lg-6 form-group">{{ form.inventory_group_field.label_tag }}{{ form.inventory_group_field }}{{ form.inventory_group_field.errors }}</div>
+        <div class="col-lg-6 form-group">
+          {{ form.inventory_group_value.label_tag }}{{ form.inventory_group_value }}{{ form.inventory_group_value.errors }}
+          {% if not editing %}
+          <details class="mt-2" id="inventory-group-code-picker">
+            <summary class="btn btn-sm btn-outline-primary">Choose or search catalog codes</summary>
+            <div class="border rounded p-3 mt-2">
+              <label for="inventory-group-code-search">Search the organism catalog</label>
+              <input type="search" class="form-control" id="inventory-group-code-search" placeholder="Organism name, organism code, or group code" autocomplete="off" aria-describedby="inventory-group-code-help">
+              <small class="form-text" id="inventory-group-code-help" aria-live="polite">Choose a code below, or search across all code types.</small>
+              <select class="form-control mt-2" id="inventory-group-code-options" size="5" style="height: 8.5rem;" aria-label="Matching catalog codes"></select>
+              <button type="button" class="btn btn-sm btn-primary mt-2" id="inventory-use-catalog-code" disabled>Use selected code</button>
+            </div>
+          </details>
+          {% endif %}
+        </div>
+      </div>
+      {% if not editing %}
+      {% for field, label, codes in group_codes %}<datalist id="inventory-codes-{{ field }}" data-code-field="{{ field }}" data-code-label="{{ label }}">{% for code in codes %}<option value="{{ code }}">{% endfor %}</datalist>{% endfor %}
+      {% endif %}
+      {% if editing.inventory_group_field %}
+      <details class="mb-3">
+        <summary>Matching catalog organisms ({{ group_member_count }})</summary>
+        <ul class="mt-2">
+          {% for organism in group_members %}<li>{{ organism.Organism }} ({{ organism.Whonet_Org_Code }})</li>
+          {% empty %}<li>No current catalog matches.</li>{% endfor %}
+        </ul>
+        {% if group_member_count > 20 %}<small>Showing the first 20 matches.</small>{% endif %}
+      </details>
+      {% endif %}
+      </details>
+      <button type="submit" class="btn btn-primary">Save column</button>
+      {% if editing %}<a class="btn btn-outline-secondary" href="{% url 'inventory_column_settings' %}#column-form">Cancel</a>{% endif %}
+    </form>
+  </section>
+  <section class="card" aria-labelledby="inventory-preview-heading">
+    <div class="card-header"><h2 class="h4 mb-0" id="inventory-preview-heading">Worksheet preview</h2></div>
+    <div class="card-body">
+      <p>Sample layout for new entry. Saved historical counts can add columns to individual worksheets.</p>
+      <div class="mb-4" id="draft-inventory-preview" hidden>
+        <h3 class="h5">Selected column</h3>
+        <div class="receiving-organism-grid-wrap table-responsive">
+          <table class="receiving-organism-grid" style="min-width: 15rem; width: auto;">
+            <thead><tr><th scope="colgroup" id="draft-inventory-group"></th></tr><tr><th scope="col" id="draft-inventory-code"></th></tr></thead>
+            <tbody><tr><td id="draft-inventory-name"></td></tr></tbody>
+          </table>
+        </div>
+        <small class="d-block mt-2" id="draft-inventory-catalog-code" aria-live="polite"></small>
+      </div>
+      <h3 class="h5">Saved layout</h3>
+      {% if preview_columns %}
+      <div class="receiving-organism-grid-wrap table-responsive" tabindex="0" role="region" aria-label="Saved Bench A column layout">
+        <table class="receiving-organism-grid">
+          <thead>
+            <tr>
+              <th rowspan="2" scope="col">Accession range</th><th rowspan="2" scope="col">Isolates</th>
+              {% for group, size in preview_groups %}<th colspan="{{ size }}" scope="colgroup">{{ group }}</th>{% endfor %}
+              <th rowspan="2" scope="col">Count total</th><th rowspan="2" scope="col">Action</th>
+            </tr>
+            <tr>{% for code, short, label in preview_columns %}<th scope="col" title="{{ label }}">{{ short }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody><tr><th scope="row">0001–0002</th><td>2</td>{% for code, short, label in preview_columns %}<td>—</td>{% endfor %}<td>0</td><td>Save counts</td></tr></tbody>
+        </table>
+      </div>
+      {% else %}
+      <p>No columns are available for new data entry.</p>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=catalog-dropdown"></script>{% endblock %}

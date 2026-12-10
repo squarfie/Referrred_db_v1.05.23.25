@@ -88,7 +88,11 @@ class LaboratoryAccessionForm(forms.ModelForm):
         }
 
 
+from .inventory_columns import entry_column_choices
+
+
 class LaboratoryOrganismCountForm(forms.ModelForm):
+    organism_code = forms.ChoiceField(choices=entry_column_choices, widget=forms.Select(attrs={"class": "form-control"}))
     class Meta:
         model = LaboratoryOrganismCount
         fields = ("organism_code", "count")
@@ -100,7 +104,7 @@ class LaboratoryOrganismCountForm(forms.ModelForm):
 
 class AdditionalOrganismForm(forms.ModelForm):
     whonet_code = forms.CharField(max_length=20)
-    register_category = forms.ChoiceField(choices=LaboratoryOrganismCount.OrganismCode.choices)
+    register_category = forms.ChoiceField(choices=entry_column_choices)
     count = forms.IntegerField(min_value=1)
     class Meta:
         model = LaboratoryAdditionalOrganismCount

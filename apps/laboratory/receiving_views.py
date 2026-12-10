@@ -15,7 +15,8 @@ from .forms import (LabReceiptForm, LaboratoryAccessionForm, LaboratoryOrganismC
 from .models import LaboratoryAccession, LaboratoryIsolate, LaboratoryOrganismCount, LaboratoryReceiving, ReceivingEvent, ReferralReceipt
 from .permissions import can_confirm_lab_receipt, lab_receiving_required, can_read_laboratory_receiving, lab_receiving_read_required
 from apps.receiving.permissions import receiving_read_required
-from .reports import REGISTER_COLUMNS, build_register_rows, render_register_pdf
+from .reports import build_register_rows, render_register_pdf
+from .inventory_columns import column_groups, column_headers, entry_column_codes, inventory_column_layout
 from .workflow import id_handoff_readiness, bench_a_pre_handoff_group, main_lab_recall_candidates
 
 def _receipt_or_404(receiving_id):
@@ -102,20 +103,23 @@ def laboratory_receiving_workspace(request, receiving_id):
     else:
         form = LaboratoryReceivingForm(instance=record)
     ranges = list(record.accession_ranges.select_related("batch", "dmu_handoff").prefetch_related("organism_counts", "additional_organism_counts", "isolate_records"))
+    columns = inventory_column_layout(ranges)
+    register_columns = column_headers(columns)
+    editable_codes = {column.inventory_key for column in columns if column.Org_Col_include}
     organism_rows = []
     for accession in ranges:
         values = {count.organism_code: count.count for count in accession.organism_counts.all()}
         organism_rows.append({
             "accession": accession,
             "cells": [
-                {"code": code, "short": short, "label": label, "count": values.get(code, 0)}
-                for code, short, label in REGISTER_COLUMNS
+                {"code": code, "short": short, "label": label, "count": values.get(code, 0), "editable": code in editable_codes}
+                for code, short, label in register_columns
             ],
             "total": sum(values.values()) + sum(item.count for item in accession.additional_organism_counts.all()),
             "fixed_total": sum(values.values()),
             "additional_rows": [{"item": item, "cells": [
-                {"code": code, "label": label, "count": item.inventory_values.get(code, 0)}
-                for code, _short, label in REGISTER_COLUMNS
+                {"code": code, "label": label, "count": item.inventory_values.get(code, 0), "editable": code in editable_codes}
+                for code, _short, label in register_columns
             ]} for item in accession.additional_organism_counts.all()],
         })
     from apps.home.permissions import ROLE_ADMIN, get_user_roles
@@ -389,7 +393,9 @@ def laboratory_receiving_workspace(request, receiving_id):
         "receipt": receipt, "record": record, "form": form,
         "accession_form": LaboratoryAccessionForm(initial={"date_referred": record.date_accepted or receipt.lab_date_received}),
         "organism_form": LaboratoryOrganismCountForm(),
-        "ranges": ranges, "batch_rows": batch_rows, "workflow_rows": workflow_rows, "organism_rows": organism_rows, "register_columns": REGISTER_COLUMNS, "can_edit": can_edit,
+        "ranges": ranges, "batch_rows": batch_rows, "workflow_rows": workflow_rows, "organism_rows": organism_rows, "register_columns": register_columns, "can_edit": can_edit,
+        "register_groups": column_groups(columns),
+        "inventory_summary_colspan": len(columns) + (3 if can_edit else 2),
         "final_rows": visible_final_rows, "final_tabs": final_tabs,
         "active_final_tab": final_tab, "worksheet_return_url": worksheet_return,
         "worksheet_next_in_progress": final_tab_return("in_progress"),
@@ -551,24 +557,27 @@ def laboratory_organism_matrix_save(request, accession_id):
         messages.error(request, "Organism counts are locked after endorsement to DMU.")
         return destination
     counts = {}
-    for code, _short, _label in REGISTER_COLUMNS:
+    for code in entry_column_codes():
+        if f"organism_{code}" not in request.POST:
+            continue
         raw = (request.POST.get(f"organism_{code}") or "").strip()
         if not raw:
             counts[code] = 0
-        elif not raw.isascii() or not raw.isdecimal():
+        elif not raw.isascii() or not raw.isdecimal() or len(raw) > 9:
             messages.error(request, f"{code}: please enter a non-negative whole number.")
             return destination
         else:
             counts[code] = int(raw)
     additional = sum(accession.additional_organism_counts.values_list("count", flat=True))
-    if sum(counts.values()) + additional > accession.isolate_count:
+    untouched = sum(accession.organism_counts.exclude(organism_code__in=counts).values_list("count", flat=True))
+    if untouched + sum(counts.values()) + additional > accession.isolate_count:
         messages.error(request, "The total organism count cannot exceed the accession-range isolate count.")
         return destination
 
     # The model enforces positive counts; the whole row is validated above.
     # Replace within one transaction so a failed save rolls back completely.
     LaboratoryOrganismCount.objects.select_for_update().filter(
-        accession_range=accession
+        accession_range=accession, organism_code__in=counts
     ).delete()
     LaboratoryOrganismCount.objects.bulk_create([
         LaboratoryOrganismCount(accession_range=accession, organism_code=code, count=value)
@@ -675,27 +684,31 @@ def _register_context(request):
     ).select_related("receipt__site", "receipt__lab_received_by").prefetch_related(
         "accession_ranges__batch", "accession_ranges__organism_counts", "accession_ranges__additional_organism_counts"
     )
-    rows, totals, organism_totals = build_register_rows(records)
-    return form, month, year, records, rows, totals, organism_totals
+    columns = inventory_column_layout(
+        accession for record in records for accession in record.accession_ranges.all()
+    )
+    rows, totals, organism_totals = build_register_rows(records, columns)
+    return form, month, year, records, rows, totals, organism_totals, columns
 
 
 @login_required
 @lab_receiving_read_required
 def laboratory_receiving_register(request):
-    form, month, year, _records, rows, totals, organism_totals = _register_context(request)
+    form, month, year, _records, rows, totals, organism_totals, columns = _register_context(request)
     return render(request, "laboratory/laboratory_register.html", {
         "form": form, "month": month, "year": year, "rows": rows,
         "totals": totals, "organism_totals": organism_totals,
         "organism_choices": LaboratoryOrganismCount.OrganismCode.choices,
-        "register_columns": REGISTER_COLUMNS,
+        "register_columns": column_headers(columns), "register_groups": column_groups(columns),
+        "register_colspan": len(columns) + 10,
     })
 
 
 @login_required
 @lab_receiving_read_required
 def laboratory_receiving_register_pdf(request):
-    _form, month, year, records, _rows, _totals, _organism_totals = _register_context(request)
-    response = HttpResponse(render_register_pdf(records, month, year), content_type="application/pdf")
+    _form, month, year, records, _rows, _totals, _organism_totals, columns = _register_context(request)
+    response = HttpResponse(render_register_pdf(records, month, year, columns), content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="receiving-register-{year}-{month:02d}.pdf"'
     return response
 

@@ -6,6 +6,7 @@ Copyright (c) 2019 - present AppSeed.us
 from django.urls import path, re_path, include
 from apps.home import views
 from apps.home.permissions import ROLE_ADMIN, ROLE_CHECKER, role_required
+from apps.laboratory.inventory_settings import inventory_column_settings
 
 settings_write_required = role_required(ROLE_ADMIN, ROLE_CHECKER)
 staff_required = role_required(ROLE_ADMIN)
@@ -18,6 +19,8 @@ urlpatterns = [
     path('upload/', include('apps.wgs_app.urls')),
     path('final/', include('apps.home_final.urls')),
     path("settings/", views.settings_page, name="settings_page"),
+    path("settings/organism-inventory-columns/", inventory_column_settings, name="inventory_column_settings"),
+    path("settings/organism-inventory-columns/<int:column_id>/", inventory_column_settings, name="inventory_column_edit"),
     path("settings/check-duplicate/", views.check_setting_duplicate, name="check_setting_duplicate"),
     path("settings/accounts/approve/<int:approval_id>/", views.approve_account, name="approve_account"),
     path("settings/accounts/decline/<int:approval_id>/", views.decline_account, name="decline_account"),

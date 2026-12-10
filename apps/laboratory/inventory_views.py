@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from .forms import AdditionalOrganismForm
 from .models import LaboratoryAccession, LaboratoryAdditionalOrganismCount
 from .permissions import lab_receiving_required
-from .reports import REGISTER_COLUMNS
+from .inventory_columns import entry_column_codes
 
 
 @login_required
@@ -26,8 +26,10 @@ def inventory_row_save(request, accession_id=None, row_id=None):
     if accession.has_active_dmu_handoff:
         messages.error(request, "Organism inventory is locked after endorsement to DMU.")
         return response
-    counts = {}
-    for code, _short, _label in REGISTER_COLUMNS:
+    counts = dict(item.inventory_values)
+    for code in entry_column_codes():
+        if f"organism_{code}" not in request.POST:
+            continue
         value = (request.POST.get(f"organism_{code}") or "").strip()
         if value and (not value.isascii() or not value.isdecimal() or len(value) > 9):
             messages.error(request, f"{code}: enter a non-negative whole number.")

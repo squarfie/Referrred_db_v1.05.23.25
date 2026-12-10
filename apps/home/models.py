@@ -1255,7 +1255,11 @@ class Testing_Status(models.Model):
 
 
 class Org_Columns(models.Model):
-    Org_Col_ID = models.ForeignKey(Organism_List, on_delete=models.CASCADE, related_name='org_columns', to_field='Whonet_Org_Code', db_column='Org_Col_ID', null=True, blank=True)
+    inventory_key = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    inventory_order = models.PositiveIntegerField(default=0)
+    inventory_group_field = models.CharField(max_length=30, blank=True, default="")
+    inventory_group_value = models.CharField(max_length=100, blank=True, default="")
+    Org_Col_ID = models.ForeignKey(Organism_List, on_delete=models.PROTECT, related_name='org_columns', to_field='Whonet_Org_Code', db_column='Org_Col_ID', null=True, blank=True)
     Org_Col_Code = models.CharField(max_length=100, blank=True, null=True)
     Org_Col_Name = models.TextField(blank=True, null=True)
     Org_Col_Group = models.CharField(max_length=100, blank=True, null=True)
@@ -1271,4 +1275,4 @@ class Org_Columns(models.Model):
         db_table = "Org_Columns"
     
     def __str__(self):
-        return f"{self.Org_Col_Code}" or ""
+        return self.Org_Col_Code or ""

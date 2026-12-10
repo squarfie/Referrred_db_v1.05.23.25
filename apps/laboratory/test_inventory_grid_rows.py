@@ -1,5 +1,7 @@
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+from apps.home.models import Organism_List, Org_Columns
 
 from apps.receiving import tests as fixtures
 from apps.laboratory.models import LaboratoryOrganismCount
@@ -9,6 +11,35 @@ from apps.laboratory.reports import REGISTER_CODES, build_register_rows
 class InventoryGridRowTests(TestCase):
     setUp = fixtures.LaboratoryReceivingWorkspaceTests.setUp
     create_pending_accession = fixtures.LaboratoryReceivingWorkspaceTests.create_pending_accession
+
+    def test_selecting_an_organism_code_uses_its_catalog_heading(self):
+        organism = Organism_List.objects.create(
+            Whonet_Org_Code="hin", Organism="Haemophilus influenzae",
+            Genus_Code="HA-", Organism_Type="-",
+        )
+        self.client.force_login(User.objects.create_superuser("inventory-catalog-admin"))
+        settings_url = reverse("inventory_column_settings")
+        self.assertContains(self.client.get(reverse("settings_page")), settings_url)
+        settings = self.client.get(settings_url)
+        self.assertContains(settings, "Worksheet preview")
+        self.assertContains(settings, 'data-catalog-group-code="HA-"')
+        self.assertContains(settings, 'id="inventory-codes-Genus_Code"')
+        self.assertContains(settings, 'aria-label="Saved Bench A column layout"')
+        self.assertRedirects(self.client.post(settings_url, {
+            "Org_Col_ID": organism.Whonet_Org_Code,
+            "Org_Col_Group": "Ignored manual header",
+            "inventory_order": 500,
+            "Org_Col_include": "on",
+        }), settings_url)
+        column = Org_Columns.objects.get(inventory_key="HIN")
+        self.assertEqual(column.Org_Col_Name, organism.Organism)
+        self.assertEqual(column.Org_Col_Group, "Fastidious Organisms")
+
+        self.client.force_login(self.lab_user)
+        self.create_pending_accession()
+        page = self.client.get(reverse("laboratory_receiving_workspace", args=[self.receipt.receiving_id]))
+        self.assertContains(page, '<th colspan="5" scope="colgroup">Fastidious Organisms</th>', html=True)
+        self.assertContains(page, '<th title="Haemophilus influenzae" scope="col">HIN</th>', html=True)
 
     def test_added_row_accepts_counts_across_all_original_columns(self):
         accession = self.create_pending_accession()
@@ -33,7 +64,7 @@ class InventoryGridRowTests(TestCase):
         self.client.post(url, {'organism_NGO': '1'})
         first, second = list(accession.additional_organism_counts.order_by('pk'))
         update = reverse('laboratory_inventory_row_save', args=[first.pk])
-        self.client.post(update, {'organism_ECO': '4'})
+        self.client.post(update, {'organism_ECO': '4', 'organism_HA': ''})
         first.refresh_from_db()
         self.assertEqual(first.count, 4)
         self.client.post(update, {'organism_ECO': '5'})
@@ -61,3 +92,36 @@ class InventoryGridRowTests(TestCase):
         self.assertContains(page, 'data-add-inventory-row')
         self.assertNotContains(page, 'name="register_category"')
         self.assertNotContains(page, 'name="whonet_code"')
+
+    def test_catalog_group_column_appears_in_worksheet_and_register(self):
+        Organism_List.objects.create(Whonet_Org_Code="custom-test", Organism="Catalog test organism", Genus_Code="TEST")
+        accession = self.create_pending_accession()
+        settings_url = reverse("inventory_column_settings")
+        payload = {
+            "inventory_key": "TEST_GENUS", "Org_Col_Code": "TGEN", "Org_Col_Name": "Test genus",
+            "Org_Col_Group": "Configured group", "inventory_order": 5, "Org_Col_include": "on",
+            "inventory_group_field": "Genus_Code", "inventory_group_value": "test",
+        }
+        self.client.post(settings_url, payload)
+        self.assertFalse(Org_Columns.objects.filter(inventory_key="TEST_GENUS").exists())
+        admin = User.objects.create_superuser("inventory-settings-admin")
+        self.client.force_login(admin)
+        self.assertRedirects(self.client.post(settings_url, payload), settings_url)
+        self.client.force_login(self.lab_user)
+        self.client.post(reverse("laboratory_organism_matrix_save", args=[accession.pk]), {"organism_TEST_GENUS": "2"})
+        page = self.client.get(reverse("laboratory_receiving_workspace", args=[self.receipt.receiving_id]))
+        self.assertContains(page, "Configured group")
+        self.assertContains(page, 'name="organism_TEST_GENUS"')
+        _, _, totals = build_register_rows([self.lab_record])
+        self.assertEqual(totals["TEST_GENUS"], 2)
+        report_params = {"month": 11, "year": 2026}
+        self.assertContains(self.client.get(reverse("laboratory_receiving_register"), report_params), "TGEN")
+        pdf = self.client.get(reverse("laboratory_receiving_register_pdf"), report_params)
+        self.assertEqual(pdf.status_code, 200)
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
+
+        Org_Columns.objects.filter(inventory_key="TEST_GENUS").update(Org_Col_include=False)
+        self.client.post(reverse("laboratory_organism_matrix_save", args=[accession.pk]), {"organism_TEST_GENUS": "", "organism_ECO": "1"})
+        self.assertEqual(accession.organism_counts.get(organism_code="TEST_GENUS").count, 2)
+        _, _, totals = build_register_rows([self.lab_record])
+        self.assertEqual(totals["TEST_GENUS"], 2)

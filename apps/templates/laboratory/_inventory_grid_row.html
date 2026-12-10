@@ -9,7 +9,7 @@
 
   {% for cell in cells %}
   <td class="ox-cell">
-    {% if can_edit %}
+    {% if can_edit and cell.editable %}
       <input form="inventory-row-{{ row_id }}-{% if fresh %}__ROW__{% else %}{{ entry.item.pk }}{% endif %}"
              aria-label="{{ cell.label }} count for {{ row.accession.reference_range }} added row"
              class="form-control form-control-sm organism-grid-number"
@@ -17,7 +17,7 @@
              min="0" max="{{ row.accession.isolate_count }}" step="1"
              placeholder="0"
              value="{% if not fresh and cell.count %}{{ cell.count }}{% endif %}">
-    {% else %}{% if cell.count %}{{ cell.count }}{% endif %}{% endif %}
+    {% else %}{% if not fresh and cell.count %}<span data-inventory-static-count="{{ cell.count }}">{{ cell.count }}</span>{% endif %}{% endif %}
   </td>
   {% endfor %}
 

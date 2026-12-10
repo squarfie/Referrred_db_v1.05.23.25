@@ -85,6 +85,11 @@
                             <i class="fa fa-bolt mr-2"></i> Recommendations
                         </a>
                         
+                        {% if user_access.is_admin or request.user.is_superuser %}
+                        <a class="list-group-item list-group-item-action" href="{% url 'inventory_column_settings' %}">
+                            <i class="fas fa-columns mr-2" aria-hidden="true"></i> Organism Inventory Columns
+                        </a>
+                        {% endif %}
                         <a class="list-group-item list-group-item-action"
                             data-toggle="list" href="#tat_config_tab" role="tab">
                             <i class="fas fa-clock mr-2"></i> TAT Settings
