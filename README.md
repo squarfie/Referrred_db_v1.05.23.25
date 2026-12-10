@@ -152,7 +152,7 @@ SERVER=localhost
 
 DB_NAME=referred_db
 DB_USER=postgres
-DB_PASSWORD=postgres
+DB_PASSWORD=your database password
 DB_HOST=localhost
 DB_PORT=5432
 
