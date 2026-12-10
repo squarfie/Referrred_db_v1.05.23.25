@@ -3414,11 +3414,7 @@ def _advance_verification_after_complete_final_copy(batch):
         ).exclude(status=VerificationCase.STATUS_WITHDRAWN).first()
     except (LookupError, ProgrammingError, OperationalError):
         return
-    if case and case.status in {
-        VerificationCase.STATUS_DRAFT,
-        VerificationCase.STATUS_FOR_RAW_VERIFICATION,
-        VerificationCase.STATUS_RETURNED_TO_ENCODER,
-    }:
+    if case and case.status == VerificationCase.STATUS_DRAFT:
         case.status = VerificationCase.STATUS_FOR_FINAL_ENCODING
         case.save(update_fields=["status", "updated_at"])
 
@@ -3862,11 +3858,15 @@ def raw_batch_rows(request):
             .values_list("raw_updated_after_copy_raw_id", flat=True)
         )
     records = _attach_raw_verification_flags(records)
+    undo_copy_block_reason = ""
+    if batch_id and copied_ids and records:
+        _, undo_copy_block_reason = _final_copy_undo_state(records[0].Batch_id, request.user)
     html = render_to_string(
         "home/partials/raw_batch_rows.html",
         {
             "records": records,
             "copied_ids": copied_ids,
+            "undo_copy_block_reason": undo_copy_block_reason,
             "raw_changed_final_ids": raw_changed_final_ids,
             "batch_dom_id": batch_dom_id,
             "request": request,
@@ -9478,6 +9478,46 @@ def copy_batch_to_final(request, batch_id):
 
 
 
+def _final_copy_undo_state(batch, user):
+    final_rows = Final_Data.objects.filter(
+        f_Batch_id=batch,
+        f_AccessionNo__in=Referred_Data.objects.filter(Batch_id=batch).values("AccessionNo"),
+    )
+    if not can_manage_batch(user, batch):
+        return final_rows, "You do not have permission to undo this batch’s Final copy."
+    VerificationCase = django_apps.get_model("verification", "VerificationCase")
+    VerificationComment = django_apps.get_model("verification", "VerificationComment")
+    cases = VerificationCase.objects.filter(final_batch=batch, final_accession__isnull=True)
+    before_final_review = {
+        VerificationCase.STATUS_DRAFT,
+        VerificationCase.STATUS_FOR_RAW_VERIFICATION,
+        VerificationCase.STATUS_RETURNED_TO_ENCODER,
+        VerificationCase.STATUS_FOR_FINAL_ENCODING,
+        VerificationCase.STATUS_WITHDRAWN,
+    }
+    if (
+        getattr(getattr(batch, "tat_entry", None), "tat_Status_Release", None) == "Released"
+        or cases.filter(Q(status=VerificationCase.STATUS_RELEASED) | Q(released_at__isnull=False)).exists()
+    ):
+        return final_rows, "Undo Copy is unavailable after release."
+    if cases.filter(
+        ~Q(status__in=before_final_review)
+        | Q(assigned_checker__isnull=False, sent_to_verifier_at__isnull=False)
+        | Q(sent_to_lab_manager_at__isnull=False)
+        | Q(sent_to_head_at__isnull=False)
+        | Q(signed_by_head_at__isnull=False)
+    ).exists():
+        return final_rows, "Undo Copy is unavailable once Final review has started."
+    if not final_rows.exists():
+        return final_rows, "There is no matching Final copy to undo for this batch."
+    if (
+        VerificationCase.objects.filter(final_accession__in=final_rows).exists()
+        or VerificationComment.objects.filter(final_accession_ref_sequence__in=final_rows).exists()
+    ):
+        return final_rows, "Undo Copy is unavailable because a Final accession has entered review."
+    return final_rows, ""
+
+
 ####### undo batch copy
 @login_required(login_url="login")
 @role_required(ROLE_ADMIN, ROLE_CHECKER, ROLE_ENCODER)
@@ -9489,82 +9529,10 @@ def undo_copy_batch_to_final(request, batch_id):
         return redirect("show_data")
     try:
         # Get batch
-        batch = get_object_or_404(Batch_Table, pk=batch_id)
-        if not can_manage_batch(request.user, batch):
-            messages.error(request, "You can only undo batches that you created.")
-            return redirect("show_data")
-        # Undo is only safe before verification starts. Do not delete Final
-        # results that have entered a review, sign-off or release workflow.
-        VerificationCase = django_apps.get_model("verification", "VerificationCase")
-        has_started_verification = VerificationCase.objects.filter(
-            Q(final_batch_id=batch.pk)
-            | Q(final_accession__f_Batch_id_id=batch.pk)
-        ).exclude(status=VerificationCase.STATUS_WITHDRAWN).exists()
-        if has_started_verification:
-            messages.error(request, "Undo blocked: this batch has entered verification.")
-            return redirect("show_data")
-
-        # Get all referred isolates in this batch
-        isolates = Referred_Data.objects.filter(
-            Batch_id=batch
-        )
-
-        if not isolates.exists():
-            messages.warning(
-                request,
-                "No referred isolates found for this batch."
-            )
-            return redirect("show_data")
-
-        accession_numbers = isolates.values_list(
-            "AccessionNo", flat=True
-        )
-
-        # Find corresponding Final_Data records
-        final_qs = Final_Data.objects.filter(
-            f_AccessionNo__in=accession_numbers
-        )
-
-        if not final_qs.exists():
-            messages.warning(
-                request,
-                "No Final Data records found to undo for this batch."
-            )
-            return redirect("show_data")
-
-        
-        # Protect every Final Data record selected for deletion,
-        # including records whose batch differs from the Raw batch.
-        protected_final_ids = list(
-            VerificationCase.objects.filter(
-                final_accession__in=final_qs
-            )
-            .exclude(status=VerificationCase.STATUS_WITHDRAWN)
-            .values_list("final_accession_id", flat=True)
-        )
-
-        if protected_final_ids:
-            messages.error(
-                request,
-                "Undo blocked: one or more matching Final Data "
-                "records have entered verification."
-            )
-            return redirect("show_data")
-
-        # Also protect any other batch linked to the Final
-        # records selected by accession number.
-        final_batch_ids = list(
-            final_qs.exclude(f_Batch_id__isnull=True)
-            .values_list("f_Batch_id_id", flat=True)
-            .distinct()
-        )
-
-        if _deletion_has_locked_batches(final_batch_ids):
-            messages.error(
-                request,
-                "Undo blocked: a matching Final Data record "
-                "belongs to a protected batch."
-            )
+        batch = get_object_or_404(Batch_Table.objects.select_for_update(), pk=batch_id)
+        final_qs, block_reason = _final_copy_undo_state(batch, request.user)
+        if block_reason:
+            messages.error(request, block_reason)
             return redirect("show_data")
 
         # Delete Final Antibiotic Entries first
@@ -9580,6 +9548,15 @@ def undo_copy_batch_to_final(request, batch_id):
 
         # Delete Final Data records
         deleted_count, _ = final_qs.delete()
+
+        # The batch must be endorsed from Raw again after its Final copy is removed.
+        VerificationCase = django_apps.get_model("verification", "VerificationCase")
+        VerificationCase.objects.filter(final_batch=batch, final_accession__isnull=True).exclude(
+            status=VerificationCase.STATUS_RETURNED_TO_ENCODER
+        ).update(
+            status=VerificationCase.STATUS_RETURNED_TO_ENCODER,
+            updated_at=timezone.now(),
+        )
 
         messages.success(
             request,

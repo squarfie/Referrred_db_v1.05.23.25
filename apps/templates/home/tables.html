@@ -1595,12 +1595,7 @@
                     </form>
 
                     {% if copied_ids %}
-                    <form method="post" action="{% url 'undo_copy_batch_to_final' isolate.Batch_id.id %}" class="d-inline"
-                          onsubmit="return confirm('Undo FINAL COPY for this batch? This permanently deletes its Final results and antibiotics.')">
-                      {% csrf_token %}
-                      <input type="hidden" name="confirmation" value="UNDO FINAL COPY">
-                      <button type="submit" class="action-btn-icon undo" title="Undo final copy for this batch"><i class="fas fa-undo"></i></button>
-                    </form>
+                    {% include "home/partials/raw_undo_copy.html" %}
                     {% endif %}
                    {% endif %}
                   </div>

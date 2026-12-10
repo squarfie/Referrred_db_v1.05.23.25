@@ -1,0 +1,11 @@
+{% if undo_copy_block_reason %}
+<span class="d-inline-flex" tabindex="0" title="{{ undo_copy_block_reason }}" aria-label="{{ undo_copy_block_reason }}">
+  <button type="button" class="action-btn-icon disabled" aria-label="{{ undo_copy_block_reason }}" disabled><i class="fas fa-undo" aria-hidden="true"></i></button>
+</span>
+{% else %}
+<form method="post" action="{% url 'undo_copy_batch_to_final' isolate.Batch_id_id %}" class="d-inline" onsubmit="return confirm('Undo FINAL COPY for this batch? This permanently deletes its Final results and antibiotics.')">
+  {% csrf_token %}
+  <input type="hidden" name="confirmation" value="UNDO FINAL COPY">
+  <button type="submit" class="action-btn-icon undo" title="Undo final copy for this batch" aria-label="Undo Final Copy"><i class="fas fa-undo" aria-hidden="true"></i></button>
+</form>
+{% endif %}

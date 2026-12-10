@@ -890,17 +890,55 @@ class DestructiveBatchActionsSecurityTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Batch_Table.objects.filter(pk=self.batch.pk).exists())
 
-    def test_active_verification_blocks_undo(self):
+    def test_raw_verification_does_not_block_undo_of_unsubmitted_final_copy(self):
         from apps.verification.models import VerificationCase
         from apps.home_final.models import Final_Data
-        VerificationCase.objects.create(
+        case = VerificationCase.objects.create(
             final_batch=self.batch,
             status=VerificationCase.STATUS_FOR_RAW_VERIFICATION,
         )
         self.client.force_login(self.owner)
         response = self.client.post(self.undo_url, {"confirmation": "UNDO FINAL COPY"})
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(Final_Data.objects.filter(pk=self.final.pk).exists())
+        self.assertFalse(Final_Data.objects.filter(pk=self.final.pk).exists())
+        self.assertTrue(Referred_Data.objects.filter(pk=self.raw.pk).exists())
+        case.refresh_from_db()
+        self.assertEqual(case.status, VerificationCase.STATUS_RETURNED_TO_ENCODER)
+
+    def test_final_encoding_allows_undo_before_submission(self):
+        from apps.home_final.models import Final_Data
+        from apps.verification.models import VerificationCase
+
+        case = VerificationCase.objects.create(
+            final_batch=self.batch, status=VerificationCase.STATUS_FOR_FINAL_ENCODING,
+        )
+        self.client.force_login(self.owner)
+        self.client.post(self.undo_url, {"confirmation": "UNDO FINAL COPY"})
+        self.assertFalse(Final_Data.objects.filter(pk=self.final.pk).exists())
+        case.refresh_from_db()
+        self.assertEqual(case.status, VerificationCase.STATUS_RETURNED_TO_ENCODER)
+
+    def test_final_verification_blocks_undo(self):
+        from apps.verification.models import VerificationCase
+
+        VerificationCase.objects.create(
+            final_batch=self.batch, status=VerificationCase.STATUS_FOR_FINAL_VERIFICATION,
+        )
+        self.client.force_login(self.owner)
+        rows = self.client.get(reverse("raw_batch_rows"), {"batch_id": self.batch.pk}).json()["html"]
+        self.assertIn('aria-label="Undo Copy is unavailable once Final review has started." disabled', rows)
+        self.assertNotIn(f'action="{self.undo_url}"', rows)
+        self.client.post(self.undo_url, {"confirmation": "UNDO FINAL COPY"})
+        self._all_records_remain()
+
+    def test_released_undo_copy_icon_explains_why_it_is_disabled(self):
+        from apps.verification.models import VerificationCase
+
+        VerificationCase.objects.create(final_batch=self.batch, status=VerificationCase.STATUS_RELEASED)
+        self.client.force_login(self.owner)
+        rows = self.client.get(reverse("raw_batch_rows"), {"batch_id": self.batch.pk}).json()["html"]
+        self.assertIn('aria-label="Undo Copy is unavailable after release." disabled', rows)
+        self.assertNotIn(f'action="{self.undo_url}"', rows)
 
     def test_csrf_required_for_each_destructive_post(self):
         from django.test import Client

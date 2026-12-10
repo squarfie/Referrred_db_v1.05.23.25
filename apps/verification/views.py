@@ -796,7 +796,7 @@ def send_batch_to_verifier(request, batch_id):
     if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         next_url = ""
 
-    batch = get_object_or_404(Batch_Table, pk=batch_id)
+    batch = get_object_or_404(Batch_Table.objects.select_for_update(), pk=batch_id)
     if not can_manage_batch(request.user, batch):
         messages.error(request, "You can only endorse batches that you are allowed to manage.")
         return redirect(next_url or "show_data")
@@ -853,7 +853,17 @@ def send_batch_to_verifier(request, batch_id):
     from apps.receiving.handoffs import endorse_batch
     from django.core.exceptions import ValidationError, PermissionDenied
 
-    if BatchCustody.objects.filter(batch=batch).exists():
+    custody = BatchCustody.objects.select_for_update().filter(batch=batch).first()
+    resubmitting_raw = is_raw_endorsement and case.status == VerificationCase.STATUS_RETURNED_TO_ENCODER
+    already_with_verifier = (is_final_endorsement or resubmitting_raw) and custody and (
+        custody.pending_role == ROLE_VERIFIER
+        or (custody.current_role == ROLE_VERIFIER and not custody.pending_role)
+    )
+    if already_with_verifier and getattr(getattr(batch, "tat_entry", None), "tat_Status_Release", None) == "Released":
+        transaction.set_rollback(True)
+        messages.error(request, "Released batches cannot be endorsed again.")
+        return redirect(next_url or _case_detail_url(case.id))
+    if custody and not already_with_verifier:
         try:
             endorse_batch(
                 batch_id=batch.pk,

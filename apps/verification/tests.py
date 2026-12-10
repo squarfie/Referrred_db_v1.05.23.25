@@ -236,6 +236,25 @@ class RawEndorsementTests(TestCase):
         self.assertContains(response, 'data-site-code="ZMC"')
         self.assertContains(response, 'data-site-code="BRH"')
 
+    def test_returned_raw_batch_can_be_reendorsed_with_existing_verifier_custody(self):
+        from apps.receiving.models import BatchCustody
+
+        case = VerificationCase.objects.create(
+            final_batch=self.batch, status=VerificationCase.STATUS_RETURNED_TO_ENCODER,
+        )
+        custody = BatchCustody.objects.create(batch=self.batch, current_role=ROLE_VERIFIER)
+
+        self.client.post(
+            reverse("send_batch_to_verifier", args=[self.batch.pk]),
+            {"verifier_staff": self.verifier_staff.pk},
+        )
+
+        case.refresh_from_db()
+        custody.refresh_from_db()
+        self.assertEqual(case.status, VerificationCase.STATUS_FOR_RAW_VERIFICATION)
+        self.assertEqual(custody.current_role, ROLE_VERIFIER)
+        self.assertFalse(custody.events.exists())
+
     def test_each_raw_reendorsement_advances_the_draft_label(self):
         url = reverse("send_batch_to_verifier", args=[self.batch.pk])
         self.client.post(url, {"verifier_staff": self.verifier_staff.pk})
@@ -296,14 +315,14 @@ class RawEndorsementTests(TestCase):
         )
 
         partial_response = self.client.get(reverse("show_data"), {"q": "RAW-001"})
-        self.assertContains(partial_response, "Endorse raw data for all verifiers")
+        self.assertContains(partial_response, 'class="batch-workflow-btn send-raw-verification-btn"')
 
         Final_Data.objects.create(
             f_Batch_id=self.batch,
             f_AccessionNo="RAW-001-2",
         )
         complete_response = self.client.get(reverse("show_data"), {"q": "RAW-001"})
-        self.assertNotContains(complete_response, "Endorse raw data for all verifiers")
+        self.assertNotContains(complete_response, 'class="batch-workflow-btn send-raw-verification-btn"')
 
     def test_copy_batch_action_is_available_before_raw_endorsement(self):
         Referred_Data.objects.create(
@@ -373,7 +392,7 @@ class RawEndorsementTests(TestCase):
         case = VerificationCase.objects.get(final_batch=self.batch)
 
         table_response = self.client.get(reverse("show_data"), {"q": "RAW-001"})
-        self.assertContains(table_response, "Withdraw raw endorsement")
+        self.assertContains(table_response, 'aria-label="Undo unacknowledged Raw Data endorsement"')
 
         self.client.post(
             reverse("withdraw_verification_case", args=[case.pk]),
@@ -753,6 +772,19 @@ class FinalEndorsementPermissionTests(TestCase):
         self.assertEqual(self.case.status, VerificationCase.STATUS_FOR_FINAL_VERIFICATION)
         self.assertEqual(self.case.assigned_checker, self.final_encoder)
         self.assertEqual(self.case.assigned_verifier, self.verifier)
+
+    def test_final_submission_keeps_existing_verifier_custody(self):
+        from apps.receiving.models import BatchCustody
+
+        custody = BatchCustody.objects.create(batch=self.batch, current_role=ROLE_VERIFIER)
+        self.client.force_login(self.final_encoder)
+        self.client.post(self.url, {"verifier_staff": self.verifier_staff.pk})
+        self.case.refresh_from_db()
+        custody.refresh_from_db()
+        self.assertEqual(self.case.status, VerificationCase.STATUS_FOR_FINAL_VERIFICATION)
+        self.assertEqual(custody.current_role, ROLE_VERIFIER)
+        self.assertFalse(custody.pending_role)
+        self.assertFalse(custody.events.exists())
 
     def test_unendorsed_final_batch_shows_send_and_can_start_verification(self):
         self.case.delete()
