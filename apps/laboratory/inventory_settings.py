@@ -27,6 +27,7 @@ class CatalogOrganismSelect(forms.Select):
             option["attrs"].update({
                 "data-organism-code": code, "data-organism-name": organism.Organism,
                 "data-inventory-group": group, "data-catalog-group-code": group_code,
+                **{f"data-catalog-{field.lower().replace('_', '-')}": (getattr(organism, field) or "") for field, _label in CATALOG_GROUP_FIELDS},
                 "data-catalog-search": " ".join(
                     getattr(organism, field) or "" for field, _label in CATALOG_GROUP_FIELDS
                 ),
