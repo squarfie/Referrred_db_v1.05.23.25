@@ -12,6 +12,51 @@ class InventoryGridRowTests(TestCase):
     setUp = fixtures.LaboratoryReceivingWorkspaceTests.setUp
     create_pending_accession = fixtures.LaboratoryReceivingWorkspaceTests.create_pending_accession
 
+    def test_admin_can_delete_unused_inventory_column(self):
+        self.client.force_login(User.objects.create_superuser("delete-unused-admin"))
+        column = Org_Columns.objects.get(inventory_key="HA")
+        url = reverse("inventory_column_delete", args=[column.pk])
+        self.assertContains(self.client.get(reverse("inventory_column_settings")), url)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertRedirects(self.client.post(url, {"confirm_key": "HA"}), reverse("inventory_column_settings"))
+        self.assertFalse(Org_Columns.objects.filter(pk=column.pk).exists())
+
+    def test_deletion_requires_admin_and_correct_confirmation(self):
+        column = Org_Columns.objects.get(inventory_key="HA")
+        url = reverse("inventory_column_delete", args=[column.pk])
+        self.client.force_login(self.lab_user)
+        self.assertEqual(self.client.post(url, {"confirm_key": "HA"}).status_code, 403)
+        self.client.force_login(User.objects.create_superuser("delete-confirm-admin"))
+        self.assertRedirects(self.client.post(url, {"confirm_key": "WRONG"}), reverse("inventory_column_settings"))
+        self.assertTrue(Org_Columns.objects.filter(pk=column.pk).exists())
+
+    def test_deletion_refuses_column_referenced_by_fixed_counts(self):
+        accession = self.create_pending_accession()
+        LaboratoryOrganismCount.objects.create(accession_range=accession, organism_code="HA", count=1)
+        self.client.force_login(User.objects.create_superuser("delete-fixed-admin"))
+        column = Org_Columns.objects.get(inventory_key="HA")
+        self.assertRedirects(
+            self.client.post(reverse("inventory_column_delete", args=[column.pk]), {"confirm_key": "HA"}),
+            reverse("inventory_column_settings"),
+        )
+        self.assertTrue(Org_Columns.objects.filter(pk=column.pk).exists())
+
+    def test_deletion_refuses_column_referenced_by_additional_json_or_category(self):
+        accession = self.create_pending_accession()
+        self.client.force_login(self.lab_user)
+        self.client.post(reverse("laboratory_inventory_row_add", args=[accession.pk]), {"organism_HA": "1"})
+        self.client.force_login(User.objects.create_superuser("delete-json-admin"))
+        column = Org_Columns.objects.get(inventory_key="HA")
+        url = reverse("inventory_column_delete", args=[column.pk])
+        self.assertRedirects(self.client.post(url, {"confirm_key": "HA"}), reverse("inventory_column_settings"))
+        self.assertTrue(Org_Columns.objects.filter(pk=column.pk).exists())
+        accession.additional_organism_counts.all().delete()
+        accession.additional_organism_counts.create(
+            whonet_code="LEGACY", organism_name="Legacy", register_category="HA", count=1,
+        )
+        self.assertRedirects(self.client.post(url, {"confirm_key": "HA"}), reverse("inventory_column_settings"))
+        self.assertTrue(Org_Columns.objects.filter(pk=column.pk).exists())
+
     def test_existing_legacy_column_can_be_remapped_to_catalog_organism(self):
         organism = Organism_List.objects.create(
             Whonet_Org_Code="hin", Organism="Haemophilus influenzae",
