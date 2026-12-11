@@ -58,6 +58,26 @@ class InventoryGridRowTests(TestCase):
         self.assertContains(response, "must not have an organism or catalog group mapping")
         self.assertFalse(Org_Columns.objects.filter(inventory_key="OTHER_EX").exists())
 
+    def test_catalog_search_describes_type_specific_results(self):
+        self.client.force_login(User.objects.create_superuser("catalog-filter-admin"))
+        response = self.client.get(reverse("inventory_column_settings"))
+        self.assertContains(response, 'id="inventory-catalog-search-label"')
+        self.assertContains(response, "Only results from your selected column type will appear.")
+        self.assertContains(response, "column-type-filter-1")
+
+    def test_catalog_search_script_filters_type_and_preserves_group_preview(self):
+        from pathlib import Path
+        from django.contrib.staticfiles import finders
+
+        script = Path(finders.find("assets/js/inventory-column-settings.js")).read_text(encoding="utf-8")
+        self.assertIn('if (kind === "group") {', script)
+        self.assertIn('type: "organism"', script)
+        self.assertIn('type: "group"', script)
+        self.assertIn('if (kind === "manual") {', script)
+        self.assertIn("membersFor(field, value)", script)
+        self.assertIn("syncSearch();", script)
+        self.assertIn('choice.dataset.type !== currentType()', script)
+
     def test_inventory_column_type_radios_do_not_use_text_input_styling(self):
         from django import forms
         from apps.laboratory.inventory_settings import InventoryColumnForm
