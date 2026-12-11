@@ -25,7 +25,8 @@ class InventoryGridRowTests(TestCase):
         column = Org_Columns.objects.get(inventory_key="HA")
         url = reverse("inventory_column_delete", args=[column.pk])
         self.client.force_login(self.lab_user)
-        self.assertEqual(self.client.post(url, {"confirm_key": "HA"}).status_code, 403)
+        self.assertRedirects(self.client.post(url, {"confirm_key": "HA"}), reverse("home"))
+        self.assertTrue(Org_Columns.objects.filter(pk=column.pk).exists())
         self.client.force_login(User.objects.create_superuser("delete-confirm-admin"))
         self.assertRedirects(self.client.post(url, {"confirm_key": "WRONG"}), reverse("inventory_column_settings"))
         self.assertTrue(Org_Columns.objects.filter(pk=column.pk).exists())
@@ -73,7 +74,7 @@ class InventoryGridRowTests(TestCase):
         self.assertContains(page, 'disabled')
         response = self.client.post(url, {
             "inventory_key": "CHANGED",
-            "Org_Col_ID": organism.pk,
+            "Org_Col_ID": organism.Whonet_Org_Code,
             "Org_Col_Code": "HIN",
             "Org_Col_Name": "Haemophilus influenzae",
             "Org_Col_Group": "Fastidious Organisms",
@@ -83,7 +84,7 @@ class InventoryGridRowTests(TestCase):
         self.assertRedirects(response, reverse("inventory_column_settings"))
         column.refresh_from_db()
         self.assertEqual(column.inventory_key, "HA")
-        self.assertEqual(column.Org_Col_ID_id, organism.pk)
+        self.assertEqual(column.Org_Col_ID_id, organism.Whonet_Org_Code)
         self.assertEqual(column.Org_Col_Code, "HIN")
         self.assertEqual(column.Org_Col_Name, "Haemophilus influenzae")
 
