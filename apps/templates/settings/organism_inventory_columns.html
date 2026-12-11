@@ -30,6 +30,21 @@
     <form method="post" class="card-body" id="inventory-column-settings-form">
       {% csrf_token %}
       {{ form.non_field_errors }}
+      {% if not editing %}
+      <section class="border rounded p-3 mb-3" aria-labelledby="inventory-catalog-search-title">
+        <h3 class="h5 mb-2" id="inventory-catalog-search-title">Search organism or catalog group</h3>
+        <label for="inventory-catalog-search">Organism name, WHONET code, genus code, or other catalog code</label>
+        <input type="search" class="form-control" id="inventory-catalog-search" placeholder="e.g. SAU, Staphylococcus, Genus code" autocomplete="off" aria-describedby="inventory-search-status">
+        <small class="form-text" id="inventory-search-status" aria-live="polite">Search individual organisms and catalog groups together. Select a result to see its relationships.</small>
+        <select class="form-control mt-2" id="inventory-catalog-results" size="6" style="height: 10rem;" aria-label="Matching organisms and catalog groups" hidden></select>
+        <button class="btn btn-sm btn-outline-primary mt-2" type="button" id="inventory-use-catalog-result" disabled>Use selected result</button>
+        <div id="inventory-catalog-members" class="mt-3" aria-live="polite" hidden>
+          <strong id="inventory-catalog-members-title"></strong>
+          <p class="small mb-1" id="inventory-catalog-members-summary"></p>
+          <ul class="small mb-0 pl-3" id="inventory-catalog-members-list"></ul>
+        </div>
+      </section>
+      {% endif %}
       <div class="row">
         <div class="col-lg-8 form-group">
           {{ form.Org_Col_ID.label_tag }}{{ form.Org_Col_ID }}{{ form.Org_Col_ID.errors }}
@@ -46,23 +61,12 @@
         <div class="col-md-6 form-group">{{ form.Org_Col_Group.label_tag }}{{ form.Org_Col_Group }}{{ form.Org_Col_Group.errors }}</div>
         <div class="col-md-6 form-group">{{ form.inventory_order.label_tag }}{{ form.inventory_order }}{{ form.inventory_order.errors }}</div>
       </div>
-      <p>For a combined column, leave the organism blank and choose a group field and code below.</p>
+      <p>For a combined column, choose a catalog group in the search above, or enter a group field and code below. Group results show which organisms they contain. Individual-organism columns keep group fields empty.</p>
       <div class="row">
         <div class="col-lg-6 form-group">{{ form.inventory_group_field.label_tag }}{{ form.inventory_group_field }}{{ form.inventory_group_field.errors }}</div>
         <div class="col-lg-6 form-group">
           {{ form.inventory_group_value.label_tag }}{{ form.inventory_group_value }}{{ form.inventory_group_value.errors }}
-          {% if not editing %}
-          <details class="mt-2" id="inventory-group-code-picker">
-            <summary class="btn btn-sm btn-outline-primary">Choose or search catalog codes</summary>
-            <div class="border rounded p-3 mt-2">
-              <label for="inventory-group-code-search">Search the organism catalog</label>
-              <input type="search" class="form-control" id="inventory-group-code-search" placeholder="Organism name, organism code, or group code" autocomplete="off" aria-describedby="inventory-group-code-help">
-              <small class="form-text" id="inventory-group-code-help" aria-live="polite">Choose a code below, or search across all code types.</small>
-              <select class="form-control mt-2" id="inventory-group-code-options" size="5" style="height: 8.5rem;" aria-label="Matching catalog codes"></select>
-              <button type="button" class="btn btn-sm btn-primary mt-2" id="inventory-use-catalog-code" disabled>Use selected code</button>
-            </div>
-          </details>
-          {% endif %}
+
         </div>
       </div>
       {% if not editing %}
@@ -119,4 +123,4 @@
   </section>
 </main>
 {% endblock %}
-{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=catalog-dropdown"></script>{% endblock %}
+{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=independent-catalog-search-1"></script>{% endblock %}
