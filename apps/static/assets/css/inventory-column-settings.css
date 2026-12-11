@@ -34,6 +34,12 @@
   accent-color: #17618c;
 }
 .inventory-settings .inventory-availability label { margin: 0; }
+.inventory-settings #inventory-details-summary {
+  display: list-item;
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
 .inventory-settings .form-text,
 .inventory-settings .text-muted { color: #526a80 !important; }
 .inventory-settings .inventory-column-type-options ul {

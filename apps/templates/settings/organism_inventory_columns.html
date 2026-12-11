@@ -3,7 +3,7 @@
 {% block title %}Organism Inventory Columns{% endblock %}
 {% block stylesheets %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}">
-<link rel="stylesheet" href="{% static 'assets/css/inventory-column-settings.css' %}?v=worksheet-checkbox">
+<link rel="stylesheet" href="{% static 'assets/css/inventory-column-settings.css' %}?v=column-details-alignment">
 {% endblock %}
 {% block content %}
 <main class="receiving-page inventory-settings" data-page="organism-inventory-settings">
@@ -11,7 +11,7 @@
     <div class="receiving-hero-main">
       <span class="receiving-hero-icon" aria-hidden="true"><i class="fas fa-columns"></i></span>
       <div><p class="receiving-eyebrow">Bench A settings</p><h1>Organism Inventory Columns</h1>
-      <p class="receiving-hero-subtitle">Configure the columns used by the worksheet, monthly register and PDF.</p></div>
+      <p class="receiving-hero-subtitle"> Configure the columns used by the worksheet, monthly register and PDF.</p></div>
     </div>
     <div class="receiving-hero-actions">
       <a href="{% url 'settings_page' %}" class="btn btn-outline-light"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Back to Settings</a>
@@ -52,13 +52,13 @@
       <fieldset class="inventory-form-panel mb-3" id="inventory-column-type">
         <legend class="h5 w-auto px-2 mb-2">1. Choose the column type</legend>
         <div class="inventory-column-type-options">{{ form.column_type }}</div>{{ form.column_type.errors }}
-        <p class="small text-muted mb-0 mt-2" id="inventory-column-type-help" aria-live="polite">Choose one option. Only the fields needed for that option will be shown.</p>
+        <p class="small text-muted mb-0 mt-2" id="inventory-column-type-help" aria-live="polite">  Choose one option. Only the fields needed for that option will be shown.</p>
       </fieldset>
       <div id="inventory-catalog-section" ;>
       <h3 class="h5 mb-2" >2. Choose the organism or catalog group</h3>
       <section class="inventory-form-panel mb-3" aria-labelledby="inventory-catalog-search-title" style="background-color: rgb(224, 244, 245)">
         <h3 class="h5 mb-2" id="inventory-catalog-search-title">Search the catalog</h3>
-        <label id="inventory-catalog-search-label" for="inventory-catalog-search">Search WHONET organism code or organism name</label>
+        <!-- <label id="inventory-catalog-search-label" for="inventory-catalog-search" style="font-weight: bold;">Search WHONET organism code or organism name</label> -->
         <input type="search" class="form-control" id="inventory-catalog-search" placeholder="e.g. SAU, Staphylococcus, Genus code" autocomplete="off" aria-describedby="inventory-search-status">
         <small class="form-text" id="inventory-search-status" aria-live="polite">Only results from your selected column type will appear. Type to narrow the list.</small>
         <select class="form-control mt-2" id="inventory-catalog-results" size="6" style="height: 10rem;" aria-label="Matching organisms and catalog groups" hidden></select>
@@ -70,28 +70,28 @@
         </div>
       </section>
       </div>
-      {% if editing %}<p class="small text-muted">You can update the organism or catalog-group mapping, labels, display order, and availability. The permanent column code stays locked to preserve previously saved counts.</p>{% endif %}
+      {% if editing %}<p class="small text-muted"><i class="fas fa-info-circle mr-1"></i> You can update the organism or catalog-group mapping, labels, display order, and availability. The permanent column code stays locked to preserve previously saved counts.</p>{% endif %}
       <div class="row" id="inventory-individual-organism">
         <div class="col-lg-8 form-group">
           {{ form.Org_Col_ID.label_tag }}{{ form.Org_Col_ID }}{{ form.Org_Col_ID.errors }}
-          <small class="form-text">Select an individual organism, or leave this blank for a legacy/combined group column. Selecting an organism updates its suggested label and heading.</small>
+          <small class="form-text"> <i class="fas fa-info-circle mr-1"></i>  Select an individual organism, or leave this blank for a legacy/combined group column. Selecting an organism updates its suggested label and heading.</small>
         </div>
       </div>
       <div class="mb-3">
         <div class="inventory-availability">{{ form.Org_Col_include }}{{ form.Org_Col_include.label_tag }}</div>
+        <small class="form-text">To disable this column for new data entry, uncheck this box and save. Previously saved counts are kept.</small>
         {{ form.Org_Col_include.errors }}
       </div>
       <details class="inventory-form-panel mb-3" id="inventory-column-details"{% if form.errors or editing and not editing.Org_Col_ID_id %} open{% endif %}>
-        <summary id="inventory-details-summary">3. Column details: code, labels and display order</summary>
-        <p class="small text-muted mt-2" id="inventory-manual-instructions" hidden>For an Other category: enter a unique permanent code (for example FAST_OTHER), Short heading = Other, Full label = Other fastidious, and Heading group = Fastidious Organisms. Leave the catalog mappings empty. The new column is then available for Bench A counts and appears in the register.</p>
-      <div class="row mt-3" style="background-color: rgb(224, 244, 245);">
+        <summary id="inventory-details-summary"><span>3. Column details: code, labels and display order</span></summary>
+      <div class="row mt-3">
         <div class="col-md-4 form-group">{{ form.inventory_key.label_tag }}{{ form.inventory_key }}{{ form.inventory_key.errors }}</div>
         <div class="col-md-4 form-group">{{ form.Org_Col_Code.label_tag }}{{ form.Org_Col_Code }}{{ form.Org_Col_Code.errors }}</div>
         <div class="col-md-4 form-group">{{ form.Org_Col_Name.label_tag }}{{ form.Org_Col_Name }}{{ form.Org_Col_Name.errors }}</div>
         <div class="col-md-6 form-group">{{ form.Org_Col_Group.label_tag }}{{ form.Org_Col_Group }}{{ form.Org_Col_Group.errors }}</div>
         <div class="col-md-6 form-group">{{ form.inventory_order.label_tag }}{{ form.inventory_order }}{{ form.inventory_order.errors }}</div>
       </div>
-      <p class="small text-muted" id="inventory-group-instructions">For a catalog group, choose the classification field and code. The system checks that catalog organisms belong to that group.</p>
+      <p class="small text-muted" id="inventory-group-instructions"> <span><i class="fas fa-info-circle mr-1"></i></span> For a catalog group, choose the classification field and code. The system checks that catalog organisms belong to that group.</p>
       <div class="row" id="inventory-catalog-group-fields">
         <div class="col-lg-6 form-group">{{ form.inventory_group_field.label_tag }}{{ form.inventory_group_field }}{{ form.inventory_group_field.errors }}</div>
         <div class="col-lg-6 form-group">
@@ -111,7 +111,7 @@
       </details>
       {% endif %}
       </details>
-      <p class="small text-muted">Tip: <strong> Available for data entry</strong> shows this column on new Bench A worksheets. If a column already has saved counts, disable it instead of deleting it. The permanent code cannot be changed after saving.</p>
+      <p class="small text-muted">The permanent code cannot be changed after saving.</p>
       <div class="inventory-form-actions">
       {% if editing %}<a class="btn btn-outline-secondary" href="{% url 'inventory_column_settings' %}#column-form">Cancel</a>{% endif %}
       <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1" aria-hidden="true"></i>Save column</button>
