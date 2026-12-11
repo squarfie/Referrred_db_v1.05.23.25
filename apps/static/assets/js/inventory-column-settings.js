@@ -19,6 +19,7 @@
   const search = document.getElementById("inventory-catalog-search");
   const results = document.getElementById("inventory-catalog-results");
   const status = document.getElementById("inventory-search-status");
+  const searchLabel = document.getElementById("inventory-catalog-search-label");
   const useResult = document.getElementById("inventory-use-catalog-result");
   const memberPanel = document.getElementById("inventory-catalog-members");
   const memberTitle = document.getElementById("inventory-catalog-members-title");
@@ -54,6 +55,12 @@
       manual: "Create an independent Other category with your own column code and heading. No organism or genus is required."
     }[kind];
     if ((kind === "manual" || kind === "group") && details) details.open = true;
+    if (search) {
+      search.placeholder = kind === "group" ? "Search genus, family, or group code" : "Search WHONET code or organism name";
+    }
+    if (searchLabel) searchLabel.textContent = kind === "group" ? "Search catalog group codes or group names" : "Search WHONET organism code or organism name";
+    clearMembers();
+    syncSearch();
     renderPreview();
   }
   function setType(value) {
@@ -183,40 +190,55 @@
 
   function syncSearch() {
     if (!search || !results) return;
-    const terms = search.value.trim().toUpperCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) {
+    const kind = currentType();
+    results.replaceChildren();
+    results.selectedIndex = -1;
+    useResult.disabled = true;
+    if (kind === "manual") {
       results.hidden = true;
-      results.replaceChildren();
-      useResult.disabled = true;
-      status.textContent = "Search organism names, WHONET codes, genus codes, or other catalog group codes.";
+      status.textContent = "Manual / Other columns do not need a catalog search.";
       return;
     }
+
+    const terms = search.value.trim().toUpperCase().split(/\\s+/).filter(Boolean);
     const matches = text => terms.every(term => text.toUpperCase().includes(term));
-    const groupMatches = catalogGroups.flatMap(source => Array.from(source.options).map(option => {
-      const field = source.dataset.codeField;
-      const value = option.value;
-      const members = membersFor(field, value);
-      return { type: "group", field, value, members, label: "GROUP · " + source.dataset.codeLabel + ": " + value + " (" + members.length + " organisms)",
-        text: source.dataset.codeLabel + " " + value + " " + members.map(member => member.textContent).join(" ") };
-    })).filter(item => matches(item.text));
-    const organismMatches = catalogOrganisms.filter(option =>
-      matches(option.textContent + " " + (option.dataset.catalogSearch || "") + " " + (option.dataset.organismName || ""))
-    ).map(option => ({ type: "organism", value: option.value,
-      label: "ORGANISM · " + option.dataset.organismCode + " — " + option.dataset.organismName,
-      text: option.textContent }));
-    const all = organismMatches.concat(groupMatches).sort((a, b) => a.label.localeCompare(b.label));
-    results.replaceChildren(...all.slice(0, 75).map(item => {
+    let all = [];
+    if (kind === "group") {
+      all = catalogGroups.flatMap(source => Array.from(source.options).map(option => {
+        const field = source.dataset.codeField;
+        const value = option.value;
+        const members = membersFor(field, value);
+        return {
+          type: "group", field, value,
+          label: source.dataset.codeLabel + ": " + value + " (" + members.length + " organisms)",
+          text: source.dataset.codeLabel + " " + value + " " + members.map(member => member.textContent).join(" "),
+        };
+      })).filter(item => matches(item.text));
+    } else {
+      all = catalogOrganisms.filter(option =>
+        matches(option.textContent + " " + (option.dataset.organismName || "") +
+          " " + (option.dataset.organismCode || "") + " " + (option.dataset.catalogSearch || ""))
+      ).map(option => ({
+        type: "organism", value: option.value,
+        label: option.dataset.organismCode + " — " + option.dataset.organismName,
+      }));
+    }
+
+    all.sort((a, b) => a.label.localeCompare(b.label));
+    const visible = all.slice(0, 75);
+    results.replaceChildren(...visible.map(item => {
       const option = new Option(item.label, item.value);
       option.dataset.type = item.type;
       if (item.field) option.dataset.field = item.field;
       return option;
     }));
-    results.hidden = !all.length;
-    results.selectedIndex = -1;
-    useResult.disabled = true;
-    status.textContent = !all.length ? "No matching organisms or catalog groups."
-      : all.length > 75 ? "Showing 75 matches. Type more to narrow the search."
-      : all.length + (all.length === 1 ? " matching result." : " matching results.");
+    results.hidden = !visible.length;
+    status.textContent = !all.length
+      ? (kind === "group" ? "No matching catalog groups." : "No matching organisms.")
+      : all.length > visible.length
+        ? "Showing " + visible.length + " of " + all.length + " " +
+          (kind === "group" ? "groups" : "organisms") + ". Type more to narrow the list."
+        : all.length + (kind === "group" ? " catalog groups available." : " organisms available.");
   }
 
   organism.addEventListener("change", selectOrganism);
@@ -243,7 +265,7 @@
   results?.addEventListener("change", () => {
     useResult.disabled = results.selectedIndex < 0;
     const choice = results.selectedOptions[0];
-    if (!choice) return;
+    if (!choice || choice.dataset.type !== currentType()) return;
     if (choice.dataset.type === "organism") {
       showOrganismMembership(catalogOrganisms.find(option => option.value === choice.value));
     } else {
@@ -253,7 +275,7 @@
   });
   useResult?.addEventListener("click", () => {
     const choice = results.selectedOptions[0];
-    if (!choice) return;
+    if (!choice || choice.dataset.type !== currentType()) return;
     if (choice.dataset.type === "organism") {
       organism.value = choice.value;
       selectOrganism();
