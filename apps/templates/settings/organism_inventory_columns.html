@@ -54,10 +54,10 @@
       <div id="inventory-catalog-section">
       <h3 class="h5 mb-2">2. Choose the organism or catalog group</h3>
       <section class="border rounded p-3 mb-3" aria-labelledby="inventory-catalog-search-title">
-        <h3 class="h5 mb-2" id="inventory-catalog-search-title">Search organism or catalog group</h3>
-        <label for="inventory-catalog-search">Organism name, WHONET code, genus code, or other catalog code</label>
+        <h3 class="h5 mb-2" id="inventory-catalog-search-title">Search the catalog</h3>
+        <label id="inventory-catalog-search-label" for="inventory-catalog-search">Search WHONET organism code or organism name</label>
         <input type="search" class="form-control" id="inventory-catalog-search" placeholder="e.g. SAU, Staphylococcus, Genus code" autocomplete="off" aria-describedby="inventory-search-status">
-        <small class="form-text" id="inventory-search-status" aria-live="polite">Search individual organisms and catalog groups together. Select a result to see its relationships.</small>
+        <small class="form-text" id="inventory-search-status" aria-live="polite">Only results from your selected column type will appear. Type to narrow the list.</small>
         <select class="form-control mt-2" id="inventory-catalog-results" size="6" style="height: 10rem;" aria-label="Matching organisms and catalog groups" hidden></select>
         <button class="btn btn-sm btn-outline-primary mt-2" type="button" id="inventory-use-catalog-result" disabled>Use selected result</button>
         <div id="inventory-catalog-members" class="mt-3" aria-live="polite" hidden>
@@ -146,4 +146,4 @@
   </section>
 </main>
 {% endblock %}
-{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=column-types-1"></script>{% endblock %}
+{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=column-type-filter-1"></script>{% endblock %}
