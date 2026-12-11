@@ -1,7 +1,7 @@
 {% extends "layouts/base.html" %}
 {% load static %}
 {% block title %}Organism Inventory Columns{% endblock %}
-{% block stylesheets %}{{ block.super }}<link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}">{% endblock %}
+{% block stylesheets %}{{ block.super }}<link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}"><style>#inventory-column-settings-form [hidden] { display: none !important; } #inventory-column-type ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; } #inventory-column-type li label { cursor: pointer; }</style>{% endblock %}
 {% block content %}
 <main class="container-fluid py-4">
   <a href="{% url 'settings_page' %}" class="btn btn-sm btn-outline-primary mb-3">Back to Settings</a>
@@ -17,7 +17,7 @@
           {% for column, heading in columns %}
           <tr>
             <td>{{ column.inventory_order }}</td><td><strong>{{ column.Org_Col_Code }}</strong> — {{ column.Org_Col_Name }}</td><td>{{ heading }}</td>
-            <td>{% if column.Org_Col_ID %}{{ column.Org_Col_ID.Organism }} ({{ column.Org_Col_ID.Whonet_Org_Code }}){% elif column.inventory_group_field %}{{ column.inventory_group_field }}: {{ column.inventory_group_value }}{% else %}Original inventory category{% endif %}</td>
+            <td>{% if column.Org_Col_ID %}{{ column.Org_Col_ID.Organism }} ({{ column.Org_Col_ID.Whonet_Org_Code }}){% elif column.inventory_group_field %}{{ column.inventory_group_field }}: {{ column.inventory_group_value }}{% else %}Manual / Other category{% endif %}</td>
             <td>{% if column.Org_Col_include %}Available{% else %}Historical only{% endif %}</td>
             <td class="text-nowrap">
               <a class="btn btn-sm btn-outline-primary" href="{% url 'inventory_column_edit' column.pk %}#column-form">Edit</a>
@@ -77,7 +77,7 @@
         <div class="col-md-6 form-group">{{ form.Org_Col_Group.label_tag }}{{ form.Org_Col_Group }}{{ form.Org_Col_Group.errors }}</div>
         <div class="col-md-6 form-group">{{ form.inventory_order.label_tag }}{{ form.inventory_order }}{{ form.inventory_order.errors }}</div>
       </div>
-      <p>For a combined column, choose a catalog group in the search above, or enter a group field and code below. For a legacy category, both group fields may remain blank. The permanent code stays unchanged when editing.</p>
+      <p class="small text-muted" id="inventory-group-instructions">For a catalog group, choose the classification field and code. The system checks that catalog organisms belong to that group.</p>
       <div class="row" id="inventory-catalog-group-fields">
         <div class="col-lg-6 form-group">{{ form.inventory_group_field.label_tag }}{{ form.inventory_group_field }}{{ form.inventory_group_field.errors }}</div>
         <div class="col-lg-6 form-group">
@@ -97,6 +97,7 @@
       </details>
       {% endif %}
       </details>
+      <p class="small text-muted">Tip: <strong>Available for data entry</strong> shows this column on new Bench A worksheets. If a column already has saved counts, disable it instead of deleting it. The permanent code cannot be changed after saving.</p>
       <button type="submit" class="btn btn-primary">Save column</button>
       {% if editing %}<a class="btn btn-outline-secondary" href="{% url 'inventory_column_settings' %}#column-form">Cancel</a>{% endif %}
     </form>
