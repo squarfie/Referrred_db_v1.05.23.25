@@ -18,7 +18,14 @@
             <td>{{ column.inventory_order }}</td><td><strong>{{ column.Org_Col_Code }}</strong> — {{ column.Org_Col_Name }}</td><td>{{ heading }}</td>
             <td>{% if column.Org_Col_ID %}{{ column.Org_Col_ID.Organism }} ({{ column.Org_Col_ID.Whonet_Org_Code }}){% elif column.inventory_group_field %}{{ column.inventory_group_field }}: {{ column.inventory_group_value }}{% else %}Original inventory category{% endif %}</td>
             <td>{% if column.Org_Col_include %}Available{% else %}Historical only{% endif %}</td>
-            <td><a href="{% url 'inventory_column_edit' column.pk %}#column-form">Edit</a></td>
+            <td class="text-nowrap">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'inventory_column_edit' column.pk %}#column-form">Edit</a>
+              <form method="post" action="{% url 'inventory_column_delete' column.pk %}" class="d-inline" onsubmit="return confirm('Delete inventory column {{ column.inventory_key|escapejs }}? This cannot be undone. Columns referenced by saved inventory records cannot be deleted.');">
+                {% csrf_token %}
+                <input type="hidden" name="confirm_key" value="{{ column.inventory_key }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete inventory column {{ column.inventory_key }}">Delete</button>
+              </form>
+            </td>
           </tr>
           {% endfor %}
         </tbody>
