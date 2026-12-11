@@ -24,9 +24,20 @@
   const groupNames = new Map(catalogGroups.map(item => [item.dataset.codeField, item.dataset.codeLabel]));
   const groupFields = Array.from(groupNames.keys());
   const attrName = field => "catalog" + field.split("_").map(word => word[0] + word.slice(1).toLowerCase()).join("");
-  const membersFor = (field, value) => catalogOrganisms
-    .filter(option => (option.dataset[attrName(field)] || "").trim().toUpperCase() === value.trim().toUpperCase())
-    .sort((a, b) => a.textContent.localeCompare(b.textContent));
+  const memberships = new Map();
+  for (const field of groupFields) {
+    for (const option of catalogOrganisms) {
+      const value = (option.dataset[attrName(field)] || "").trim().toUpperCase();
+      if (!value) continue;
+      const lookup = field + ":" + value;
+      if (!memberships.has(lookup)) memberships.set(lookup, []);
+      memberships.get(lookup).push(option);
+    }
+  }
+  for (const items of memberships.values()) {
+    items.sort((a, b) => a.textContent.localeCompare(b.textContent));
+  }
+  const membersFor = (field, value) => memberships.get(field + ":" + value.trim().toUpperCase()) || [];
 
   function fillDefault(input, value) {
     if (!input.disabled && (!input.value.trim() || input.value === autoValues.get(input))) {
@@ -107,7 +118,7 @@
     const matches = membersFor(field, value);
     setMembers(groupNames.get(field) + ": " + value, matches);
     if (matches.length) {
-      fillDefault(key, field.toUpperCase() + "_" + value.toUpperCase().replace(/[^A-Z0-9]+/g, "_"));
+      fillDefault(key, (field.toUpperCase() + "_" + value.toUpperCase().replace(/[^A-Z0-9]+/g, "_")).slice(0, 20));
       fillDefault(code, value.toUpperCase());
       fillDefault(name, matches.length === 1 ? matches[0].dataset.organismName : (groupNames.get(field) + " " + value));
       fillDefault(group, matches[0].dataset.inventoryGroup || "Organisms");
