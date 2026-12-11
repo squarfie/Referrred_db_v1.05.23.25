@@ -200,7 +200,7 @@
       return;
     }
 
-    const terms = search.value.trim().toUpperCase().split(/\\s+/).filter(Boolean);
+    const terms = search.value.trim().toUpperCase().split(/\s+/).filter(Boolean);
     const matches = text => terms.every(term => text.toUpperCase().includes(term));
     let all = [];
     if (kind === "group") {
