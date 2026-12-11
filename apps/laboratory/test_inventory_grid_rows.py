@@ -12,6 +12,22 @@ class InventoryGridRowTests(TestCase):
     setUp = fixtures.LaboratoryReceivingWorkspaceTests.setUp
     create_pending_accession = fixtures.LaboratoryReceivingWorkspaceTests.create_pending_accession
 
+    def test_catalog_search_is_separate_from_advanced_group_fields(self):
+        admin = User.objects.create_superuser("catalog-search-admin")
+        self.client.force_login(admin)
+        response = self.client.get(reverse("inventory_column_settings"))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn('id="inventory-catalog-search"', html)
+        self.assertIn('id="inventory-catalog-results"', html)
+        self.assertIn('id="inventory-catalog-members"', html)
+        self.assertIn('data-catalog-genus-code=', html)
+        self.assertIn('data-catalog-genus-group=', html)
+        self.assertIn('id="inventory-codes-Genus_Code"', html)
+        self.assertNotIn('id="inventory-group-code-picker"', html)
+        self.assertLess(html.index('id="inventory-catalog-search"'),
+                        html.index('Advanced options: labels, order, or a combined group'))
+
     def test_selecting_an_organism_code_uses_its_catalog_heading(self):
         organism = Organism_List.objects.create(
             Whonet_Org_Code="hin", Organism="Haemophilus influenzae",
