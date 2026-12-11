@@ -196,7 +196,7 @@ class InventoryGridRowTests(TestCase):
         self.assertIn('id="inventory-codes-Genus_Code"', html)
         self.assertNotIn('id="inventory-group-code-picker"', html)
         self.assertLess(html.index('id="inventory-catalog-search"'),
-                        html.index('Advanced options: labels, order, or a combined group'))
+                        html.index('3. Column details: code, labels and display order'))
 
     def test_selecting_an_organism_code_uses_its_catalog_heading(self):
         organism = Organism_List.objects.create(
