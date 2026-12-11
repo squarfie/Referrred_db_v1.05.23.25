@@ -12,6 +12,61 @@ class InventoryGridRowTests(TestCase):
     setUp = fixtures.LaboratoryReceivingWorkspaceTests.setUp
     create_pending_accession = fixtures.LaboratoryReceivingWorkspaceTests.create_pending_accession
 
+    def test_manual_other_category_can_be_added_without_catalog_mapping(self):
+        self.client.force_login(User.objects.create_superuser("manual-other-admin"))
+        url = reverse("inventory_column_settings")
+        response = self.client.post(url, {
+            "column_type": "manual",
+            "inventory_key": "CUSTOM_OTHER",
+            "Org_Col_Code": "Other",
+            "Org_Col_Name": "Other fastidious",
+            "Org_Col_Group": "Fastidious Organisms",
+            "inventory_order": 195,
+            "Org_Col_include": "on",
+        })
+        self.assertRedirects(response, url)
+        column = Org_Columns.objects.get(inventory_key="CUSTOM_OTHER")
+        self.assertIsNone(column.Org_Col_ID_id)
+        self.assertFalse(column.inventory_group_field)
+        self.assertFalse(column.inventory_group_value)
+        self.client.force_login(self.lab_user)
+        accession = self.create_pending_accession()
+        response = self.client.post(
+            reverse("laboratory_organism_matrix_save", args=[accession.pk]),
+            {"organism_CUSTOM_OTHER": "1"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            accession.organism_counts.get(organism_code="CUSTOM_OTHER").count, 1,
+        )
+        _, _, totals = build_register_rows([self.lab_record])
+        self.assertEqual(totals["CUSTOM_OTHER"], 1)
+
+    def test_manual_other_category_does_not_accept_catalog_mapping(self):
+        organism = Organism_List.objects.create(
+            Whonet_Org_Code="othx", Organism="Manual example",
+        )
+        self.client.force_login(User.objects.create_superuser("manual-error-admin"))
+        url = reverse("inventory_column_settings")
+        response = self.client.post(url, {
+            "column_type": "manual", "inventory_key": "OTHER_EX",
+            "Org_Col_Code": "Other", "Org_Col_Name": "Other category",
+            "Org_Col_Group": "Gram-positive Organisms",
+            "inventory_order": 200, "Org_Col_ID": organism.Whonet_Org_Code,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "must not have an organism or catalog group mapping")
+        self.assertFalse(Org_Columns.objects.filter(inventory_key="OTHER_EX").exists())
+
+    def test_inventory_column_form_explains_the_three_column_types(self):
+        self.client.force_login(User.objects.create_superuser("manual-ui-admin"))
+        page = self.client.get(reverse("inventory_column_settings"))
+        self.assertContains(page, 'id="inventory-column-type"')
+        self.assertContains(page, "Manual / Other category")
+        self.assertContains(page, "Individual organism")
+        self.assertContains(page, "Catalog group")
+        self.assertContains(page, 'id="inventory-manual-instructions"')
+
     def test_admin_can_delete_unused_inventory_column(self):
         self.client.force_login(User.objects.create_superuser("delete-unused-admin"))
         column = Org_Columns.objects.get(inventory_key="HA")
