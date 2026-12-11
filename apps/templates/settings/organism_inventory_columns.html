@@ -1,32 +1,35 @@
 {% extends "layouts/base.html" %}
 {% load static %}
 {% block title %}Organism Inventory Columns{% endblock %}
-{% block stylesheets %}{{ block.super }}<link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}"><style>
-#inventory-column-settings-form [hidden] { display: none !important; }
-#inventory-column-type ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; list-style: none; padding: 0; margin: 0; width: 100%; }
-#inventory-column-type li { margin: 0; min-width: 0; }
-#inventory-column-type li label { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .65rem .85rem; border: 1px solid #d4e1e8; border-radius: .5rem; background: #fff; cursor: pointer; font-weight: 600; margin: 0; }
-#inventory-column-type input[type="radio"] { appearance: auto; display: inline-block; flex: 0 0 auto; position: static; width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
-#inventory-column-type li label:has(input[type="radio"]:checked) { border-color: #148eaf; background: #edf8fb; }
-#inventory-column-type li label:focus-within { outline: 2px solid #148eaf; outline-offset: 2px; }
-</style>{% endblock %}
+{% block stylesheets %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}">
+<link rel="stylesheet" href="{% static 'assets/css/inventory-column-settings.css' %}?v=worksheet-checkbox">
+{% endblock %}
 {% block content %}
-<main class="container-fluid py-4">
-  <a href="{% url 'settings_page' %}" class="btn btn-sm btn-outline-primary mb-3">Back to Settings</a>
-  <h1>Organism Inventory Columns</h1>
-  <p>Configure which organism-count columns Bench A can use. Changes also appear in the monthly register and PDF.</p>
-  <p class="small text-muted">Start by choosing a column type. <strong>Individual organism</strong> counts one WHONET organism; <strong>Catalog group</strong> uses a recorded family/genus classification; <strong>Manual / Other</strong> is a category such as Other fastidious or Other Gram-negative, with no organism link.</p>
-  <details class="card mb-4">
-    <summary class="card-header font-weight-bold">Manage saved columns ({{ columns|length }})</summary>
+<main class="receiving-page inventory-settings" data-page="organism-inventory-settings">
+  <header class="receiving-hero">
+    <div class="receiving-hero-main">
+      <span class="receiving-hero-icon" aria-hidden="true"><i class="fas fa-columns"></i></span>
+      <div><p class="receiving-eyebrow">Bench A settings</p><h1>Organism Inventory Columns</h1>
+      <p class="receiving-hero-subtitle">Configure the columns used by the worksheet, monthly register and PDF.</p></div>
+    </div>
+    <div class="receiving-hero-actions">
+      <a href="{% url 'settings_page' %}" class="btn btn-outline-light"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Back to Settings</a>
+      <a href="#inventory-preview-heading" class="btn btn-info">Worksheet preview</a>
+    </div>
+  </header>
+  <div class="receiving-content">
+  <details class="receiving-surface receiving-form-card mb-4 inventory-saved-columns">
+    <summary class="receiving-card-header font-weight-bold">Manage saved columns <span class="badge badge-info">{{ columns|length }}</span></summary>
     <div class="table-responsive">
-      <table class="table mb-0">
+      <table class="table receiving-table mb-0">
         <thead><tr><th scope="col">Order</th><th scope="col">Column</th><th scope="col">Heading group</th><th scope="col">Organism or catalog group</th><th scope="col">Data entry</th><th scope="col">Action</th></tr></thead>
         <tbody>
           {% for column, heading in columns %}
           <tr>
             <td>{{ column.inventory_order }}</td><td><strong>{{ column.Org_Col_Code }}</strong> — {{ column.Org_Col_Name }}</td><td>{{ heading }}</td>
             <td>{% if column.Org_Col_ID %}{{ column.Org_Col_ID.Organism }} ({{ column.Org_Col_ID.Whonet_Org_Code }}){% elif column.inventory_group_field %}{{ column.inventory_group_field }}: {{ column.inventory_group_value }}{% else %}Manual / Other category{% endif %}</td>
-            <td>{% if column.Org_Col_include %}Available{% else %}Historical only{% endif %}</td>
+            <td>{% if column.Org_Col_include %}<span class="badge badge-success">Available</span>{% else %}<span class="badge badge-secondary">Historical only</span>{% endif %}</td>
             <td class="text-nowrap">
               <a class="btn btn-sm btn-outline-primary" href="{% url 'inventory_column_edit' column.pk %}#column-form">Edit</a>
               <form method="post" action="{% url 'inventory_column_delete' column.pk %}" class="d-inline" onsubmit="return confirm('Delete inventory column {{ column.inventory_key|escapejs }}? This cannot be undone. Columns referenced by saved inventory records cannot be deleted.');">
@@ -41,19 +44,19 @@
       </table>
     </div>
   </details>
-  <section class="card mb-4" id="column-form" aria-labelledby="inventory-form-title">
-    <div class="card-header"><h2 class="h4 mb-0" id="inventory-form-title">{% if editing %}Edit {{ editing.Org_Col_Code }}{% else %}Add a column{% endif %}</h2></div>
-    <form method="post" class="card-body" id="inventory-column-settings-form">
+  <section class="receiving-surface receiving-form-card mb-4" id="column-form" aria-labelledby="inventory-form-title">
+    <div class="receiving-card-header"><h2 id="inventory-form-title">{% if editing %}Edit {{ editing.Org_Col_Code }}{% else %}Add a column{% endif %}</h2><p>Choose a column type, then review how it will appear in the worksheet.</p></div>
+    <form method="post" class="receiving-card-body" id="inventory-column-settings-form">
       {% csrf_token %}
       {{ form.non_field_errors }}
-      <fieldset class="border rounded p-3 mb-3" id="inventory-column-type">
+      <fieldset class="inventory-form-panel mb-3" id="inventory-column-type">
         <legend class="h5 w-auto px-2 mb-2">1. Choose the column type</legend>
         <div class="inventory-column-type-options">{{ form.column_type }}</div>{{ form.column_type.errors }}
         <p class="small text-muted mb-0 mt-2" id="inventory-column-type-help" aria-live="polite">Choose one option. Only the fields needed for that option will be shown.</p>
       </fieldset>
-      <div id="inventory-catalog-section">
-      <h3 class="h5 mb-2">2. Choose the organism or catalog group</h3>
-      <section class="border rounded p-3 mb-3" aria-labelledby="inventory-catalog-search-title">
+      <div id="inventory-catalog-section" ;>
+      <h3 class="h5 mb-2" >2. Choose the organism or catalog group</h3>
+      <section class="inventory-form-panel mb-3" aria-labelledby="inventory-catalog-search-title" style="background-color: rgb(224, 244, 245)">
         <h3 class="h5 mb-2" id="inventory-catalog-search-title">Search the catalog</h3>
         <label id="inventory-catalog-search-label" for="inventory-catalog-search">Search WHONET organism code or organism name</label>
         <input type="search" class="form-control" id="inventory-catalog-search" placeholder="e.g. SAU, Staphylococcus, Genus code" autocomplete="off" aria-describedby="inventory-search-status">
@@ -74,11 +77,14 @@
           <small class="form-text">Select an individual organism, or leave this blank for a legacy/combined group column. Selecting an organism updates its suggested label and heading.</small>
         </div>
       </div>
-      <div class="form-check mb-3">{{ form.Org_Col_include }}{{ form.Org_Col_include.label_tag }}{{ form.Org_Col_include.errors }}</div>
-      <details class="mb-3" id="inventory-column-details"{% if form.errors or editing and not editing.Org_Col_ID_id %} open{% endif %}>
+      <div class="mb-3">
+        <div class="inventory-availability">{{ form.Org_Col_include }}{{ form.Org_Col_include.label_tag }}</div>
+        {{ form.Org_Col_include.errors }}
+      </div>
+      <details class="inventory-form-panel mb-3" id="inventory-column-details"{% if form.errors or editing and not editing.Org_Col_ID_id %} open{% endif %}>
         <summary id="inventory-details-summary">3. Column details: code, labels and display order</summary>
         <p class="small text-muted mt-2" id="inventory-manual-instructions" hidden>For an Other category: enter a unique permanent code (for example FAST_OTHER), Short heading = Other, Full label = Other fastidious, and Heading group = Fastidious Organisms. Leave the catalog mappings empty. The new column is then available for Bench A counts and appears in the register.</p>
-      <div class="row mt-3">
+      <div class="row mt-3" style="background-color: rgb(224, 244, 245);">
         <div class="col-md-4 form-group">{{ form.inventory_key.label_tag }}{{ form.inventory_key }}{{ form.inventory_key.errors }}</div>
         <div class="col-md-4 form-group">{{ form.Org_Col_Code.label_tag }}{{ form.Org_Col_Code }}{{ form.Org_Col_Code.errors }}</div>
         <div class="col-md-4 form-group">{{ form.Org_Col_Name.label_tag }}{{ form.Org_Col_Name }}{{ form.Org_Col_Name.errors }}</div>
@@ -105,15 +111,16 @@
       </details>
       {% endif %}
       </details>
-      <p class="small text-muted">Tip: <strong>Available for data entry</strong> shows this column on new Bench A worksheets. If a column already has saved counts, disable it instead of deleting it. The permanent code cannot be changed after saving.</p>
-      <button type="submit" class="btn btn-primary">Save column</button>
+      <p class="small text-muted">Tip: <strong> Available for data entry</strong> shows this column on new Bench A worksheets. If a column already has saved counts, disable it instead of deleting it. The permanent code cannot be changed after saving.</p>
+      <div class="inventory-form-actions">
       {% if editing %}<a class="btn btn-outline-secondary" href="{% url 'inventory_column_settings' %}#column-form">Cancel</a>{% endif %}
+      <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1" aria-hidden="true"></i>Save column</button>
+      </div>
     </form>
   </section>
-  <section class="card" aria-labelledby="inventory-preview-heading">
-    <div class="card-header"><h2 class="h4 mb-0" id="inventory-preview-heading">Worksheet preview</h2></div>
-    <div class="card-body">
-      <p>Sample layout for new entry. Saved historical counts can add columns to individual worksheets.</p>
+  <section class="receiving-surface receiving-form-card" aria-labelledby="inventory-preview-heading">
+    <div class="receiving-card-header"><h2 id="inventory-preview-heading">Worksheet preview</h2><p>Sample layout for new entry. Individual worksheets can also show historical counts.</p></div>
+    <div class="receiving-card-body">
       <div class="mb-4" id="draft-inventory-preview" hidden>
         <h3 class="h5">Selected column</h3>
         <div class="receiving-organism-grid-wrap table-responsive">
@@ -144,6 +151,7 @@
       {% endif %}
     </div>
   </section>
+  </div>
 </main>
 {% endblock %}
 {% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=column-type-filter-1"></script>{% endblock %}

@@ -225,9 +225,14 @@
 
   <!-- Step 3: inventory section -->
   <section class="receiving-surface receiving-form-card mb-4{% if step_done.organisms %} is-complete{% endif %}" id="organism-inventory">
-    <div class="receiving-card-header">
+    <div class="receiving-card-header d-flex flex-wrap align-items-center justify-content-between">
+      <div class="mr-3">
       <h2>Step 3: Organism inventory</h2>
       <small>Add organisms within each accession range. All counts share that range's isolate total. Record the site-reported organism for each individual accession during revival.</small>
+      </div>
+      {% if user_access.is_admin %}
+      <a class="btn btn-sm btn-outline-primary my-1" href="{% url 'inventory_column_settings' %}"><i class="fas fa-columns mr-1" aria-hidden="true"></i>Inventory Columns</a>
+      {% endif %}
     </div>
     <div class="receiving-card-body">
       {% if organism_rows %}

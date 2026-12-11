@@ -1,0 +1,93 @@
+.inventory-settings [hidden] { display: none !important; }
+.inventory-settings .inventory-saved-columns > summary,
+.inventory-settings #inventory-column-details > summary {
+  color: #153c56;
+  cursor: pointer;
+}
+.inventory-settings .inventory-form-panel {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #d4e3ed;
+  border-radius: .55rem;
+  background: #f5fafc;
+}
+.inventory-settings .inventory-form-panel legend,
+.inventory-settings .receiving-card-body h3 {
+  color: #153c56;
+  font-size: .92rem;
+  font-weight: 700;
+}
+.inventory-settings label { color: #294a65; font-weight: 600; }
+.inventory-settings .inventory-availability {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.inventory-settings .inventory-availability input[type="checkbox"] {
+  position: static;
+  flex: 0 0 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #17618c;
+}
+.inventory-settings .inventory-availability label { margin: 0; }
+.inventory-settings .form-text,
+.inventory-settings .text-muted { color: #526a80 !important; }
+.inventory-settings .inventory-column-type-options ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: .65rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inventory-settings .inventory-column-type-options li { min-width: 0; margin: 0; }
+.inventory-settings .inventory-column-type-options label {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 3rem;
+  margin: 0;
+  padding: .65rem .85rem;
+  border: 1px solid #d4e1e8;
+  border-radius: .5rem;
+  background: #fff;
+  cursor: pointer;
+}
+.inventory-settings #inventory-column-type input[type="radio"] {
+  appearance: auto;
+  position: static;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #087f8b;
+  box-shadow: none;
+}
+.inventory-settings .inventory-column-type-options label:has(input:checked) {
+  border-color: #148eaf;
+  background: #e7f7fa;
+}
+.inventory-settings .inventory-column-type-options label:focus-within {
+  outline: 2px solid #148eaf;
+  outline-offset: 2px;
+}
+.inventory-settings #inventory-catalog-results {
+  line-height: 1.5;
+  background: #fff;
+}
+.inventory-settings .inventory-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .6rem;
+  padding-top: .9rem;
+  border-top: 1px solid #d4e3ed;
+}
+.inventory-settings .inventory-form-actions .btn { margin: 0; }

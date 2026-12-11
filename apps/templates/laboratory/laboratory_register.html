@@ -3,7 +3,7 @@
 {% block title %}Laboratory receiving register{% endblock %}
 {% block stylesheets %}
 <link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}?v=20261122-actions-2">
-<style>.register-table{font-size:.68rem;white-space:nowrap}.register-table th,.register-table td{padding:.3rem;text-align:center;vertical-align:middle}.register-wrap{overflow:auto}.register-table thead th{background:#d9eef2;color:#123d55}</style>
+<style>.register-table{font-size:.68rem;white-space:nowrap}.register-table th,.register-table td{padding:.3rem;text-align:center;vertical-align:middle}.register-wrap{overflow:auto}</style>
 {% endblock stylesheets %}
 {% block content %}
 <main class="receiving-page" data-page="laboratory-register">
@@ -12,10 +12,12 @@
       <p class="receiving-eyebrow">Monthly laboratory register</p><h1>Receiving and Inventory of Referred Isolates</h1>
       <p class="receiving-hero-subtitle">Generated from finalized laboratory receiving and batch records.</p></div></div>
     <div class="receiving-hero-actions"><a class="btn btn-outline-light" href="{% url 'laboratory_receiving_dashboard' %}">Laboratory Receiving</a>
-      <a class="btn btn-info" target="_blank" href="{% url 'laboratory_receiving_register_pdf' %}?month={{ month }}&year={{ year }}"><i class="fas fa-file-pdf mr-1"></i>Print PDF</a></div>
+      {% if user_access.is_admin %}<a class="btn btn-outline-light" href="{% url 'inventory_column_settings' %}">Inventory Columns</a>{% endif %}
+      <a class="btn btn-info" target="_blank" rel="noopener" href="{% url 'laboratory_receiving_register_pdf' %}?month={{ month }}&amp;year={{ year }}"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Print PDF</a></div>
   </header>
   <div class="receiving-content">
-    <section class="receiving-surface mb-4" id="register-filters">
+    <section class="receiving-surface receiving-form-card mb-4" id="register-filters">
+      <div class="receiving-card-header"><h2>Register period</h2></div>
       <div class="receiving-card-body">
         <form class="form-row align-items-end" method="get">
           {% if form.non_field_errors %}<div class="col-12 alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
@@ -37,9 +39,9 @@
         </form>
       </div>
     </section>
-    <section class="receiving-surface">
+    <section class="receiving-surface receiving-form-card">
       <div class="receiving-card-header"><h2>{{ month|stringformat:"02d" }}/{{ year }}</h2><p>Accepted and rejected values are the LAB Encoder's saved decisions.</p></div>
-      <div class="register-wrap"><table class="table table-bordered register-table mb-0">
+      <div class="register-wrap receiving-organism-grid-wrap" tabindex="0" role="region" aria-label="Monthly inventory register"><table class="table receiving-organism-grid register-table mb-0">
         <thead>
           <tr><th colspan="9"></th>{% for group, size in register_groups %}<th colspan="{{ size }}" scope="colgroup">{{ group }}</th>{% endfor %}<th></th></tr>
           <tr><th>Date RCVD</th><th>RI</th><th>Total # of Isolates Received</th><th># of Isolates Rejected</th><th># of Isolates Accepted</th><th>DR</th><th>Batch</th><th>#</th><th>Accession / Stock</th>{% for code,short,label in register_columns %}<th title="{{ label }}">{{ short }}</th>{% endfor %}<th>Staff</th></tr>
