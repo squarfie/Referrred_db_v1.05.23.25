@@ -2,6 +2,13 @@
   const form = document.getElementById("inventory-column-settings-form");
   if (!form) return;
 
+  const typeRadios = Array.from(form.querySelectorAll('input[name="column_type"]'));
+  const catalogSection = document.getElementById("inventory-catalog-section");
+  const organismSection = document.getElementById("inventory-individual-organism");
+  const groupSection = document.getElementById("inventory-catalog-group-fields");
+  const manualHelp = document.getElementById("inventory-manual-instructions");
+  const typeHelp = document.getElementById("inventory-column-type-help");
+  const details = document.getElementById("inventory-column-details");
   const organism = form.elements.namedItem("Org_Col_ID");
   const key = form.elements.namedItem("inventory_key");
   const code = form.elements.namedItem("Org_Col_Code");
@@ -21,6 +28,42 @@
   const catalogOrganisms = Array.from(organism.options).filter(option => option.dataset.organismCode);
   const preview = document.getElementById("draft-inventory-preview");
   const autoValues = new Map();
+  const currentType = () => typeRadios.find(radio => radio.checked)?.value || "organism";
+
+  function updateTypeUI(reset = false) {
+    const kind = currentType();
+    if (reset) {
+      if (kind !== "organism") organism.value = "";
+      if (kind !== "group") {
+        groupField.value = "";
+        groupValue.value = "";
+      }
+      if (kind === "manual" && !key.disabled) {
+        for (const input of [key, code, name, group]) {
+          if (autoValues.has(input) && input.value === autoValues.get(input)) input.value = "";
+        }
+      }
+    }
+    if (catalogSection) catalogSection.hidden = kind === "manual";
+    if (organismSection) organismSection.hidden = kind !== "organism";
+    if (groupSection) groupSection.hidden = kind !== "group";
+    if (manualHelp) manualHelp.hidden = kind !== "manual";
+    if (typeHelp) typeHelp.textContent = {
+      organism: "Search or select one WHONET organism. Its code, name and reporting heading are filled automatically.",
+      group: "Search a genus/family group or enter its catalog field and code. You can preview the organisms in that group.",
+      manual: "Create an independent Other category with your own column code and heading. No organism or genus is required."
+    }[kind];
+    if (kind === "manual" && details) details.open = true;
+    renderPreview();
+  }
+  function setType(value) {
+    const selected = typeRadios.find(radio => radio.value === value);
+    if (selected && !selected.checked) {
+      selected.checked = true;
+      updateTypeUI(true);
+    }
+  }
+  typeRadios.forEach(radio => radio.addEventListener("change", () => updateTypeUI(true)));
   const groupNames = new Map(catalogGroups.map(item => [item.dataset.codeField, item.dataset.codeLabel]));
   const groupFields = Array.from(groupNames.keys());
   const attrName = field => "catalog" + field.split("_").map(word => word[0] + word.slice(1).toLowerCase()).join("");
@@ -98,6 +141,7 @@
   }
 
   function selectOrganism() {
+    if (organism.value) setType("organism");
     const selected = organism.selectedOptions[0]?.dataset || {};
     fillDefault(key, selected.organismCode || "");
     fillDefault(code, selected.organismCode || "");
@@ -117,6 +161,7 @@
   }
 
   function selectCatalogGroup(field, value) {
+    setType("group");
     organism.value = "";
     groupField.value = field;
     groupValue.value = value;
@@ -176,6 +221,7 @@
 
   organism.addEventListener("change", selectOrganism);
   groupField.addEventListener("change", () => {
+    if (groupField.value) setType("group");
     if (groupField.value) organism.value = "";
     groupValue.value = "";
     clearMembers();
@@ -218,5 +264,5 @@
   });
   form.addEventListener("input", renderPreview);
   syncSearch();
-  renderPreview();
+  updateTypeUI();
 })();
