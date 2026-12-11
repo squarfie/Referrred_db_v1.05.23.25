@@ -53,7 +53,7 @@
       group: "Search a genus/family group or enter its catalog field and code. You can preview the organisms in that group.",
       manual: "Create an independent Other category with your own column code and heading. No organism or genus is required."
     }[kind];
-    if (kind === "manual" && details) details.open = true;
+    if ((kind === "manual" || kind === "group") && details) details.open = true;
     renderPreview();
   }
   function setType(value) {
