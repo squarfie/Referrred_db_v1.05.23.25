@@ -13,6 +13,7 @@ class InventoryGridRowTests(TestCase):
     create_pending_accession = fixtures.LaboratoryReceivingWorkspaceTests.create_pending_accession
 
     def test_catalog_search_is_separate_from_advanced_group_fields(self):
+        Organism_List.objects.create(Whonet_Org_Code="xcat", Organism="Catalog test", Genus_Code="CAT", Genus_Group="CT")
         admin = User.objects.create_superuser("catalog-search-admin")
         self.client.force_login(admin)
         response = self.client.get(reverse("inventory_column_settings"))
