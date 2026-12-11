@@ -1,7 +1,15 @@
 {% extends "layouts/base.html" %}
 {% load static %}
 {% block title %}Organism Inventory Columns{% endblock %}
-{% block stylesheets %}{{ block.super }}<link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}"><style>#inventory-column-settings-form [hidden] { display: none !important; } #inventory-column-type ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; } #inventory-column-type li label { cursor: pointer; }</style>{% endblock %}
+{% block stylesheets %}{{ block.super }}<link rel="stylesheet" href="{% static 'assets/css/receiving.css' %}"><style>
+#inventory-column-settings-form [hidden] { display: none !important; }
+#inventory-column-type ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; list-style: none; padding: 0; margin: 0; width: 100%; }
+#inventory-column-type li { margin: 0; min-width: 0; }
+#inventory-column-type li label { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .65rem .85rem; border: 1px solid #d4e1e8; border-radius: .5rem; background: #fff; cursor: pointer; font-weight: 600; margin: 0; }
+#inventory-column-type input[type="radio"] { appearance: auto; display: inline-block; flex: 0 0 auto; position: static; width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+#inventory-column-type li label:has(input[type="radio"]:checked) { border-color: #148eaf; background: #edf8fb; }
+#inventory-column-type li label:focus-within { outline: 2px solid #148eaf; outline-offset: 2px; }
+</style>{% endblock %}
 {% block content %}
 <main class="container-fluid py-4">
   <a href="{% url 'settings_page' %}" class="btn btn-sm btn-outline-primary mb-3">Back to Settings</a>
@@ -40,7 +48,7 @@
       {{ form.non_field_errors }}
       <fieldset class="border rounded p-3 mb-3" id="inventory-column-type">
         <legend class="h5 w-auto px-2 mb-2">1. Choose the column type</legend>
-        <div class="d-flex flex-wrap" style="gap: 1rem;">{{ form.column_type }}</div>{{ form.column_type.errors }}
+        <div class="inventory-column-type-options">{{ form.column_type }}</div>{{ form.column_type.errors }}
         <p class="small text-muted mb-0 mt-2" id="inventory-column-type-help" aria-live="polite">Choose one option. Only the fields needed for that option will be shown.</p>
       </fieldset>
       <div id="inventory-catalog-section">

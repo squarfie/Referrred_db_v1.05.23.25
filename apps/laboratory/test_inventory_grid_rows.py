@@ -58,6 +58,21 @@ class InventoryGridRowTests(TestCase):
         self.assertContains(response, "must not have an organism or catalog group mapping")
         self.assertFalse(Org_Columns.objects.filter(inventory_key="OTHER_EX").exists())
 
+    def test_inventory_column_type_radios_do_not_use_text_input_styling(self):
+        from django import forms
+        from apps.laboratory.inventory_settings import InventoryColumnForm
+
+        form = InventoryColumnForm()
+        self.assertIsInstance(form.fields["column_type"].widget, forms.RadioSelect)
+        html = str(form["column_type"])
+        self.assertIn('type="radio"', html)
+        self.assertNotIn('class="form-control"', html)
+
+        self.client.force_login(User.objects.create_superuser("column-radio-layout-admin"))
+        response = self.client.get(reverse("inventory_column_settings"))
+        self.assertContains(response, 'class="inventory-column-type-options"')
+        self.assertContains(response, 'id="inventory-column-type"')
+
     def test_inventory_column_form_explains_the_three_column_types(self):
         self.client.force_login(User.objects.create_superuser("manual-ui-admin"))
         page = self.client.get(reverse("inventory_column_settings"))

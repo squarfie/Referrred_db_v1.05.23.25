@@ -81,7 +81,12 @@ class InventoryColumnForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
-            field.widget.attrs["class"] = "form-check-input" if name == "Org_Col_include" else "form-control"
+            if name == "column_type":
+                # RadioSelect forwards widget classes to each input; form-control
+                # would make every radio a full-width text field and overlap labels.
+                field.widget.attrs.pop("class", None)
+            else:
+                field.widget.attrs["class"] = "form-check-input" if name == "Org_Col_include" else "form-control"
         self.fields["Org_Col_ID"].queryset = Organism_List.objects.order_by("Organism", "Whonet_Org_Code")
         self.fields["Org_Col_ID"].label = "Choose an organism"
         if self.instance.pk:
