@@ -12,6 +12,74 @@ class InventoryGridRowTests(TestCase):
     setUp = fixtures.LaboratoryReceivingWorkspaceTests.setUp
     create_pending_accession = fixtures.LaboratoryReceivingWorkspaceTests.create_pending_accession
 
+    def test_existing_legacy_column_can_be_remapped_to_catalog_organism(self):
+        organism = Organism_List.objects.create(
+            Whonet_Org_Code="hin", Organism="Haemophilus influenzae",
+            Genus_Code="HA-", Organism_Type="-",
+        )
+        column = Org_Columns.objects.get(inventory_key="HA")
+        self.client.force_login(User.objects.create_superuser("edit-legacy-admin"))
+        url = reverse("inventory_column_edit", args=[column.pk])
+        page = self.client.get(url)
+        self.assertContains(page, 'id="inventory-catalog-search"')
+        self.assertContains(page, 'id="inventory-codes-Genus_Code"')
+        self.assertContains(page, 'name="Org_Col_ID"')
+        self.assertContains(page, 'name="inventory_key"')
+        self.assertContains(page, 'disabled')
+        response = self.client.post(url, {
+            "inventory_key": "CHANGED",
+            "Org_Col_ID": organism.pk,
+            "Org_Col_Code": "HIN",
+            "Org_Col_Name": "Haemophilus influenzae",
+            "Org_Col_Group": "Fastidious Organisms",
+            "inventory_order": 10,
+            "Org_Col_include": "on",
+        })
+        self.assertRedirects(response, reverse("inventory_column_settings"))
+        column.refresh_from_db()
+        self.assertEqual(column.inventory_key, "HA")
+        self.assertEqual(column.Org_Col_ID_id, organism.pk)
+        self.assertEqual(column.Org_Col_Code, "HIN")
+        self.assertEqual(column.Org_Col_Name, "Haemophilus influenzae")
+
+    def test_existing_legacy_column_can_be_remapped_to_catalog_group(self):
+        Organism_List.objects.create(
+            Whonet_Org_Code="hin", Organism="Haemophilus influenzae",
+            Genus_Code="HA-", Organism_Type="-",
+        )
+        column = Org_Columns.objects.get(inventory_key="HA")
+        self.client.force_login(User.objects.create_superuser("edit-group-admin"))
+        url = reverse("inventory_column_edit", args=[column.pk])
+        response = self.client.post(url, {
+            "inventory_key": "CHANGED",
+            "Org_Col_Code": "HA",
+            "Org_Col_Name": "Haemophilus group",
+            "Org_Col_Group": "Fastidious Organisms",
+            "inventory_order": 10,
+            "Org_Col_include": "on",
+            "inventory_group_field": "Genus_Code",
+            "inventory_group_value": "ha-",
+        })
+        self.assertRedirects(response, reverse("inventory_column_settings"))
+        column.refresh_from_db()
+        self.assertEqual(column.inventory_key, "HA")
+        self.assertEqual(column.inventory_group_field, "Genus_Code")
+        self.assertEqual(column.inventory_group_value, "HA-")
+
+    def test_existing_column_rejects_unmatched_catalog_group_code(self):
+        column = Org_Columns.objects.get(inventory_key="HA")
+        self.client.force_login(User.objects.create_superuser("edit-invalid-group-admin"))
+        response = self.client.post(reverse("inventory_column_edit", args=[column.pk]), {
+            "Org_Col_Code": "HA", "Org_Col_Name": "Haemophilus",
+            "Org_Col_Group": "Fastidious Organisms", "inventory_order": 10,
+            "Org_Col_include": "on", "inventory_group_field": "Genus_Code",
+            "inventory_group_value": "NO_SUCH_GENUS",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No catalog organisms match this group code.")
+        column.refresh_from_db()
+        self.assertEqual(column.inventory_group_value, "")
+
     def test_catalog_search_is_separate_from_advanced_group_fields(self):
         Organism_List.objects.create(Whonet_Org_Code="xcat", Organism="Catalog test", Genus_Code="CAT", Genus_Group="CT")
         admin = User.objects.create_superuser("catalog-search-admin")
