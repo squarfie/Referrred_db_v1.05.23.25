@@ -3,10 +3,14 @@ import re
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.db.models import Q
+from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.home.models import Organism_List, Org_Columns
 from apps.home.permissions import ROLE_ADMIN, role_required
+from apps.receiving.models import LaboratoryOrganismCount, LaboratoryAdditionalOrganismCount
 from .inventory_columns import (
     CATALOG_GROUP_FIELDS, catalog_inventory_group, column_groups, column_headers,
     configured_columns, inventory_column_layout, inventory_header,
@@ -143,3 +147,36 @@ def inventory_column_settings(request, column_id=None):
         "preview_columns": column_headers(preview_columns),
         "preview_groups": column_groups(preview_columns),
     })
+
+
+@login_required
+@role_required(ROLE_ADMIN)
+@require_POST
+@transaction.atomic
+def inventory_column_delete(request, column_id):
+    """Delete only unused columns; historical inventory counts must remain readable."""
+    column = get_object_or_404(
+        Org_Columns.objects.select_for_update().exclude(inventory_key__isnull=True),
+        pk=column_id,
+    )
+    key = column.inventory_key
+    if request.POST.get("confirm_key") != key:
+        messages.error(request, "Deletion was not confirmed for the selected column.")
+        return redirect("inventory_column_settings")
+
+    # Both storage formats retain column keys rather than ForeignKeys.
+    used_in_counts = LaboratoryOrganismCount.objects.filter(organism_code=key).exists()
+    used_in_additional = LaboratoryAdditionalOrganismCount.objects.filter(
+        Q(register_category=key) | Q(inventory_counts__has_key=key)
+    ).exists()
+    if used_in_counts or used_in_additional:
+        messages.error(
+            request,
+            f"Column {key} has saved laboratory inventory records and cannot be deleted. "
+            "Edit it and uncheck 'Available for data entry' instead.",
+        )
+        return redirect("inventory_column_settings")
+
+    column.delete()
+    messages.success(request, f"Unused inventory column {key} deleted.")
+    return redirect("inventory_column_settings")
