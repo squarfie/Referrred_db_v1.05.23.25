@@ -40,6 +40,16 @@ class CatalogOrganismSelect(forms.Select):
 
 
 class InventoryColumnForm(forms.ModelForm):
+    column_type = forms.ChoiceField(
+        label="What kind of column are you creating?",
+        choices=(
+            ("organism", "Individual organism"),
+            ("group", "Catalog group"),
+            ("manual", "Manual / Other category"),
+        ),
+        required=False,  # Older forms remain compatible; infer when omitted.
+        widget=forms.RadioSelect,
+    )
     Org_Col_Code = forms.CharField(label="Short heading", max_length=20, required=False)
     inventory_group_field = forms.ChoiceField(
         label="Catalog group field", choices=(("", "Select a group field"), *CATALOG_GROUP_FIELDS),
@@ -75,8 +85,14 @@ class InventoryColumnForm(forms.ModelForm):
         self.fields["Org_Col_ID"].queryset = Organism_List.objects.order_by("Organism", "Whonet_Org_Code")
         self.fields["Org_Col_ID"].label = "Choose an organism"
         if self.instance.pk:
-            for name in ("inventory_key",):
-                self.fields[name].disabled = True
+            self.fields["inventory_key"].disabled = True
+        initial_type = (
+            "organism" if self.instance.Org_Col_ID_id
+            else "group" if self.instance.inventory_group_field
+            else "manual" if self.instance.pk
+            else "organism"
+        )
+        self.fields["column_type"].initial = initial_type
 
     def clean_inventory_key(self):
         key = (self.cleaned_data.get("inventory_key") or "").strip().upper()
@@ -87,29 +103,48 @@ class InventoryColumnForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         organism = data.get("Org_Col_ID")
-        field = data.get("inventory_group_field")
+        field = data.get("inventory_group_field") or ""
         value = (data.get("inventory_group_value") or "").strip().upper()
         data["inventory_group_value"] = value
-        if organism and (field or value):
-            raise forms.ValidationError("Choose either one organism or a catalog group, not both.")
-        if field != "" and not value:
-            self.add_error("inventory_group_value", "Enter a catalog group code.")
-        if value and not field:
-            self.add_error("inventory_group_field", "Choose the catalog field for this code.")
-        if field and value and not Organism_List.objects.filter(**{f"{field}__iexact": value}).exists():
-            self.add_error("inventory_group_value", "No catalog organisms match this group code.")
-        if organism:
-            code = organism.Whonet_Org_Code.upper()
-            data["inventory_key"] = data.get("inventory_key") or code
-            data["Org_Col_Code"] = data.get("Org_Col_Code") or code
-            data["Org_Col_Name"] = data.get("Org_Col_Name") or organism.Organism
-            data["Org_Col_Group"] = catalog_inventory_group(organism)
-        elif not self.instance.pk and not (field and value):
-            raise forms.ValidationError("Select an organism, or enter a catalog group field and code.")
-        if not organism:
+
+        # Support older forms and callers which do not yet submit column_type.
+        kind = data.get("column_type") or (
+            "organism" if organism else "group" if (field or value) else "manual"
+        )
+        data["column_type"] = kind
+
+        if kind == "organism":
+            if not organism:
+                self.add_error("Org_Col_ID", "Select an organism or search for one above.")
+            if field or value:
+                raise forms.ValidationError("An individual organism cannot also be a catalog group.")
+            if organism:
+                code = organism.Whonet_Org_Code.upper()
+                data["inventory_key"] = data.get("inventory_key") or code
+                data["Org_Col_Code"] = data.get("Org_Col_Code") or code
+                data["Org_Col_Name"] = data.get("Org_Col_Name") or organism.Organism
+                data["Org_Col_Group"] = catalog_inventory_group(organism)
+
+        elif kind == "group":
+            if organism:
+                self.add_error("Org_Col_ID", "Leave the individual organism blank for a catalog group.")
+            if not field:
+                self.add_error("inventory_group_field", "Choose the catalog field.")
+            if not value:
+                self.add_error("inventory_group_value", "Enter or search for a catalog group code.")
+            if field and value and not Organism_List.objects.filter(**{f"{field}__iexact": value}).exists():
+                self.add_error("inventory_group_value", "No catalog organisms match this group code.")
+
+        elif kind == "manual":
+            if organism or field or value:
+                raise forms.ValidationError(
+                    "A Manual / Other column must not have an organism or catalog group mapping."
+                )
+
+        if kind in ("group", "manual"):
             for name in ("inventory_key", "Org_Col_Code", "Org_Col_Name", "Org_Col_Group"):
                 if not data.get(name) and name not in self.errors:
-                    self.add_error(name, "Enter a value for this grouped column.")
+                    self.add_error(name, "This field is required for a group or manual column.")
         return data
 
 
