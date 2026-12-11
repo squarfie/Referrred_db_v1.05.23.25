@@ -71,11 +71,8 @@ class InventoryColumnForm(forms.ModelForm):
         self.fields["Org_Col_ID"].queryset = Organism_List.objects.order_by("Organism", "Whonet_Org_Code")
         self.fields["Org_Col_ID"].label = "Choose an organism"
         if self.instance.pk:
-            for name in ("inventory_key", "Org_Col_ID", "inventory_group_field", "inventory_group_value"):
+            for name in ("inventory_key",):
                 self.fields[name].disabled = True
-            if self.instance.Org_Col_ID_id:
-                self.initial["Org_Col_Group"] = inventory_header(self.instance)
-                self.fields["Org_Col_Group"].disabled = True
 
     def clean_inventory_key(self):
         key = (self.cleaned_data.get("inventory_key") or "").strip().upper()
@@ -90,18 +87,21 @@ class InventoryColumnForm(forms.ModelForm):
         value = (data.get("inventory_group_value") or "").strip().upper()
         data["inventory_group_value"] = value
         if organism and (field or value):
-            raise forms.ValidationError("Choose one organism or one catalog group.")
+            raise forms.ValidationError("Choose either one organism or a catalog group, not both.")
+        if field != "" and not value:
+            self.add_error("inventory_group_value", "Enter a catalog group code.")
+        if value and not field:
+            self.add_error("inventory_group_field", "Choose the catalog field for this code.")
+        if field and value and not Organism_List.objects.filter(**{f"{field}__iexact": value}).exists():
+            self.add_error("inventory_group_value", "No catalog organisms match this group code.")
         if organism:
             code = organism.Whonet_Org_Code.upper()
             data["inventory_key"] = data.get("inventory_key") or code
             data["Org_Col_Code"] = data.get("Org_Col_Code") or code
             data["Org_Col_Name"] = data.get("Org_Col_Name") or organism.Organism
             data["Org_Col_Group"] = catalog_inventory_group(organism)
-        elif not self.instance.pk:
-            if not (field and value):
-                raise forms.ValidationError("Select an organism, or enter a catalog group field and code.")
-            if not Organism_List.objects.filter(**{f"{field}__iexact": value}).exists():
-                self.add_error("inventory_group_value", "No catalog organisms match this group code.")
+        elif not self.instance.pk and not (field and value):
+            raise forms.ValidationError("Select an organism, or enter a catalog group field and code.")
         if not organism:
             for name in ("inventory_key", "Org_Col_Code", "Org_Col_Name", "Org_Col_Group"):
                 if not data.get(name) and name not in self.errors:
@@ -125,7 +125,7 @@ def inventory_column_settings(request, column_id=None):
         form.save()
         messages.success(request, "Organism inventory column saved.")
         return redirect("inventory_column_settings")
-    group_codes = [] if column else [
+    group_codes = [
         (field, label, list(Organism_List.objects.exclude(**{f"{field}__isnull": True})
                      .exclude(**{field: ""}).order_by(field).values_list(field, flat=True).distinct()))
         for field, label in CATALOG_GROUP_FIELDS

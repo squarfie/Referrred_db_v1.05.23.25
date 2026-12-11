@@ -103,6 +103,11 @@
     fillDefault(code, selected.organismCode || "");
     fillDefault(name, selected.organismName || "");
     fillDefault(group, selected.inventoryGroup || "");
+    if (key.disabled && selected.organismCode) {
+      code.value = selected.organismCode;
+      name.value = selected.organismName;
+      group.value = selected.inventoryGroup || "";
+    }
     if (selected.organismCode) {
       groupField.value = "";
       groupValue.value = "";
@@ -118,6 +123,11 @@
     const matches = membersFor(field, value);
     setMembers(groupNames.get(field) + ": " + value, matches);
     if (matches.length) {
+      if (key.disabled) {
+        code.value = value.toUpperCase().slice(0, 20);
+        name.value = matches.length === 1 ? matches[0].dataset.organismName : (groupNames.get(field) + " " + value);
+        group.value = matches[0].dataset.inventoryGroup || "Organisms";
+      }
       fillDefault(key, (field.toUpperCase() + "_" + value.toUpperCase().replace(/[^A-Z0-9]+/g, "_")).slice(0, 20));
       fillDefault(code, value.toUpperCase());
       fillDefault(name, matches.length === 1 ? matches[0].dataset.organismName : (groupNames.get(field) + " " + value));
@@ -166,6 +176,7 @@
 
   organism.addEventListener("change", selectOrganism);
   groupField.addEventListener("change", () => {
+    if (groupField.value) organism.value = "";
     groupValue.value = "";
     clearMembers();
     renderPreview();

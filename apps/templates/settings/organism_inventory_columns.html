@@ -30,7 +30,6 @@
     <form method="post" class="card-body" id="inventory-column-settings-form">
       {% csrf_token %}
       {{ form.non_field_errors }}
-      {% if not editing %}
       <section class="border rounded p-3 mb-3" aria-labelledby="inventory-catalog-search-title">
         <h3 class="h5 mb-2" id="inventory-catalog-search-title">Search organism or catalog group</h3>
         <label for="inventory-catalog-search">Organism name, WHONET code, genus code, or other catalog code</label>
@@ -44,11 +43,11 @@
           <ul class="small mb-0 pl-3" id="inventory-catalog-members-list"></ul>
         </div>
       </section>
-      {% endif %}
+      {% if editing %}<p class="small text-muted">You can update the organism or catalog-group mapping, labels, display order, and availability. The permanent column code stays locked to preserve previously saved counts.</p>{% endif %}
       <div class="row">
         <div class="col-lg-8 form-group">
           {{ form.Org_Col_ID.label_tag }}{{ form.Org_Col_ID }}{{ form.Org_Col_ID.errors }}
-          <small class="form-text">The organism’s code, name, and group fill in automatically.</small>
+          <small class="form-text">Select an individual organism, or leave this blank for a legacy/combined group column. Selecting an organism updates its suggested label and heading.</small>
         </div>
       </div>
       <div class="form-check mb-3">{{ form.Org_Col_include }}{{ form.Org_Col_include.label_tag }}{{ form.Org_Col_include.errors }}</div>
@@ -61,7 +60,7 @@
         <div class="col-md-6 form-group">{{ form.Org_Col_Group.label_tag }}{{ form.Org_Col_Group }}{{ form.Org_Col_Group.errors }}</div>
         <div class="col-md-6 form-group">{{ form.inventory_order.label_tag }}{{ form.inventory_order }}{{ form.inventory_order.errors }}</div>
       </div>
-      <p>For a combined column, choose a catalog group in the search above, or enter a group field and code below. Group results show which organisms they contain. Individual-organism columns keep group fields empty.</p>
+      <p>For a combined column, choose a catalog group in the search above, or enter a group field and code below. For a legacy category, both group fields may remain blank. The permanent code stays unchanged when editing.</p>
       <div class="row">
         <div class="col-lg-6 form-group">{{ form.inventory_group_field.label_tag }}{{ form.inventory_group_field }}{{ form.inventory_group_field.errors }}</div>
         <div class="col-lg-6 form-group">
@@ -69,9 +68,7 @@
 
         </div>
       </div>
-      {% if not editing %}
       {% for field, label, codes in group_codes %}<datalist id="inventory-codes-{{ field }}" data-code-field="{{ field }}" data-code-label="{{ label }}">{% for code in codes %}<option value="{{ code }}">{% endfor %}</datalist>{% endfor %}
-      {% endif %}
       {% if editing.inventory_group_field %}
       <details class="mb-3">
         <summary>Matching catalog organisms ({{ group_member_count }})</summary>
@@ -123,4 +120,4 @@
   </section>
 </main>
 {% endblock %}
-{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=independent-catalog-search-1"></script>{% endblock %}
+{% block javascripts %}{{ block.super }}<script defer src="{% static 'assets/js/inventory-column-settings.js' %}?v=inventory-edit-mapping-2"></script>{% endblock %}
