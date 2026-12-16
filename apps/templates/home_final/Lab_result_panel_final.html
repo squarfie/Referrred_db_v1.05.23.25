@@ -131,9 +131,9 @@ table.report-table th, table.report-table td,
  font-size: 8.5px !important;
 }
 
-table.report-table td.abx-col { font-family: Helvetica; font-size:11px !important; font-weight:bold; line-height:11px !important; height:11px !important; padding:0.25px 0.5px !important; text-align:center; vertical-align:middle; white-space:nowrap; }
+table.report-table td.abx-col { font-family: Helvetica; font-size: 9pt !important; font-weight:bold; line-height: 9pt !important; height:11px !important; padding:0.25px 0.5px !important; text-align:center; vertical-align:middle; white-space:nowrap; }
 table.report-table.compact-pdf-page td.abx-col { height:10px !important; padding:0.10px !important; }
-table.report-table td.abx-col .abx-inner { font-family:Helvetica; font-size:11px !important; font-weight:bold; line-height:11px; margin:0; padding:0; }
+table.report-table td.abx-col .abx-inner { font-family:Helvetica; font-size: 9pt !important; font-weight:bold; line-height: 9pt; margin:0; padding:0; }
 table.report-table th.abx-col { font-family:Helvetica; font-size:11px !important; font-weight:bold; height:12px !important; line-height:12px !important; padding:1.25px 0.5px 0.5px !important; }
 table.report-table td.identification-section-heading { height:16px !important; padding:1.5px 0.5px 1px !important; font-size:11px !important; line-height:12px; }
 table.report-table .recommendation-text-row td { font-size:8.5px !important; }
@@ -301,7 +301,7 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
 <tr>
 <td style="font-size: 9px;" rowspan="2">DISK</td>
 {% for abx, data in row %}
-    <td class="abx-col"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">{% if data.disk.ab_Disk_value %} {{data.disk.ab_Disk_value}} {%else %} <span>&nbsp;</span>{% endif%}</font></div></td>
+    <td class="abx-col"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">{% if data.disk.ab_Disk_value %} {{data.disk.ab_Disk_value}} {%else %} <span>&nbsp;</span>{% endif%}</div></td>
 {% endfor %}
 {% with abx_count=row|length %}
 {% for i in "x"|rjust:29 %}
@@ -313,7 +313,7 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
 </tr>
 <tr>
 {% for abx, data in row %}
-    <td class="abx-col enris-cell"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">{% if data.disk.ab_Disk_enRIS %}{{ data.disk.ab_Disk_enRIS}}{% else%}<span>&nbsp;</span>{% endif %}</font></div></td>
+    <td class="abx-col enris-cell"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">{% if data.disk.ab_Disk_enRIS %}{{ data.disk.ab_Disk_enRIS}}{% else%}<span>&nbsp;</span>{% endif %}</div></td>
 {% endfor %}
 {% with abx_count=row|length %}
 {% for i in "x"|rjust:29 %}
@@ -327,7 +327,7 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
 <tr>
 <td style="font-size: 9px;" rowspan="2">MIC</td>
 {% for abx, data in row %}
-<td class="abx-col mic"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">
+<td class="abx-col mic"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">
     
     {{ data.mic.ab_MIC_operand|default:"" }} 
      
@@ -337,7 +337,7 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
     <span>&nbsp;</span>
     {% endif %}
     
-</font></div></td>
+</div></td>
 {% endfor %}
 {% with abx_count=row|length %}
 {% for i in "x"|rjust:29 %}
@@ -350,9 +350,9 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
 
 <tr>
 {% for abx, data in row %}
-    <td class="abx-col mic enris-cell"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">
+    <td class="abx-col mic enris-cell"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">
       {% if data.mic.ab_MIC_enRIS %}  {{ data.mic.ab_MIC_enRIS}} {% else %} <span>&nbsp;</span> {% endif %}
-    </font></div></td>
+    </div></td>
 {% endfor %}
 {% with abx_count=row|length %}
 {% for i in "x"|rjust:29 %}
@@ -501,9 +501,9 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
     <tr>
     <td style="font-size: 8px;" rowspan="2">DISK</td>
     {% for abx, data in row %}
-        <td class="abx-col"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">
+        <td class="abx-col"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">
           {% if data.disk.ab_Retest_DiskValue%}  {{ data.disk.ab_Retest_DiskValue|default:"" }} {% else %} <span>&nbsp;</span> {% endif %}
-        </font></div></td>
+        </div></td>
     {% endfor %}
     {% with abx_count=row|length %}
     {% for i in "x"|rjust:29 %}
@@ -516,9 +516,9 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
     <tr>
 
     {% for abx, data in row %}
-        <td class="abx-col enris-cell"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">
+        <td class="abx-col enris-cell"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">
            {% if data.disk.ab_Retest_Disk_enRIS%} {{ data.disk.ab_Retest_Disk_enRIS}} {% else %} <span>&nbsp;</span> {% endif %}
-        </font></div></td>
+        </div></td>
     {% endfor %}
     {% with abx_count=row|length %}
     {% for i in "x"|rjust:29 %}
@@ -532,7 +532,7 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
     <tr>
     <td style="font-size: 9px;" rowspan="2">MIC</td>
     {% for abx, data in row %}
-        <td class="abx-col mic"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">
+        <td class="abx-col mic"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">
             
             {{ data.mic.ab_Retest_MIC_operand|default:"" }} 
             {% if data.mic.ab_Retest_MICValue %}
@@ -541,7 +541,7 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
             <span>&nbsp;</span>
             {% endif %}
             
-        </font></div></td>
+        </div></td>
     {% endfor %}
     {% with abx_count=row|length %}
     {% for i in "x"|rjust:29 %}
@@ -553,9 +553,9 @@ table.report-table.compact-pdf-page .recommendation-text-row td { font-size:7px 
     </tr>
         <tr>
     {% for abx, data in row %}
-        <td class="abx-col mic enris-cell"><div class="abx-inner"><font face="Helvetica" style="font-size:8.25pt; font-weight:bold;">
+        <td class="abx-col mic enris-cell"><div class="abx-inner" style="font-size: 9pt; line-height: 9pt; font-weight: bold;">
          {% if data.mic.ab_Retest_MIC_enRIS %} {{ data.mic.ab_Retest_MIC_enRIS }} {% else %} <span>&nbsp;</span> {% endif %}
-        </font></div></td>
+        </div></td>
     {% endfor %}
     {% with abx_count=row|length %}
     {% for i in "x"|rjust:29 %}
