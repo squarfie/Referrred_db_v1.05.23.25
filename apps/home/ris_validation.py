@@ -14,6 +14,14 @@ def validate_ris_post(request):
     for key, values in data.lists():
         if not key.startswith(RIS_PREFIXES):
             name = key.removeprefix("retest_")
+            if name.startswith("mic_operand_"):
+                normalized = [value.strip() for value in values]
+                if any(value not in ("", "<", ">", "=") for value in normalized):
+                    return HttpResponseBadRequest(format_html(
+                        "Invalid MIC operand in {}. Enter &lt;, &gt;, = or leave blank.", key
+                    ))
+                data.setlist(key, normalized)
+                continue
             pattern = None
             if name.startswith("disk_"):
                 pattern = r"[0-9]+"
